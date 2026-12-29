@@ -1,84 +1,108 @@
 # MCP REST Bridge
 
-> 部署（Docker Compose / nginx）、健康检查、备份恢复、多实例与已知限制见 **[deploy/README.md](deploy/README.md)**。
+把上游已有的 REST 服务包装成 **MCP Server** 供 AI 客户端调用，并附带中文管理控制台后端。
 
-## UI Design
+> 部署（Docker Compose / nginx）、健康检查、备份恢复、多实例与已知限制见 **[deploy/README.md](deploy/README.md)**；设计评审过程见 [`sessions/`](sessions/README.md)。
 
-[蓝湖](https://lanhuapp.com/link/#/invite?sid=qx0jnZtS)
+## 当前状态（2026-12-29 收口）
 
----
+- ✅ **后端阶段 0~3 已交付**：规格 [001](specs/001-backend-scope/README.md)（总览）与 002~014、016 全部 `complete`；[015](specs/015-apifox-verification/README.md) 已归档（方向由 016 承接）。
+- ✅ **管理面 REST 67 个接口**（核心 31 + 阶段 1 的 18 + 阶段 2 的 9 + 阶段 3 的 9）+ Apifox 导入源端点（016）+ `/admin/mcp`（10 工具）。
+- ✅ **数据面 MCP**：三形态（`/mcp`、`/sse` + `/messages`）× 5 个协议版本；`2026-07-28` 自研并经 DSH 0.4.0-rc.1 真机验证（014）。
+- ✅ **数据与配置**：18 张表；Flyway `V1~V5` 双方言（MySQL 8.0.36 / PostgreSQL 16.16）；env-only 30 键与 `mcp_config` 11 键分层。
+- ✅ **真实集成**：DSH 0.4.0-rc.1 真机（014）；Apifox 项目/模块导入源（016，项目 `9191073` / 模块 `9120425` 实测 67 候选 / 67 导入）。
+- ✅ **验证**：MySQL 与 PostgreSQL 双库全量各 **251 tests / 0 failures**；`harness/verify-spec.sh`、`backend/scripts/ci-gates.py`、`verify-one.sh 001-backend-scope` 通过；GitHub Actions 双库 matrix 与违规红灯在 012 留证。
+- 🎨 **前端**：本仓库**不含前端工程源码**（由前端团队另行建设）；只保留 17 张蓝湖设计图、3 个 PSD 源文件与 14 个 SVG 图标。`deploy/frontend-dist/` 是部署占位页，正式部署替换为前端 dist。
 
-## 文档地图（设计阶段产物，全部在 `docs/`）
+## 快速开始
 
-| 文件 | 内容 | 版本 |
-| --- | --- | --- |
-| [`docs/设计基线.md`](docs/设计基线.md) | 🔒 **设计基线 v0.1（定稿 / 开工入口）** —— **开发前只读这一份**：§0 一页纸（范围/技术栈/分期）、**§1 红线 19 条**（安全 8 / 一致性 7 / 协议 4）、§2 **决策索引终态**（A10·B9·C8·D9·#1~#28 各一行）、§3 参数语义、§4 设计图收官、**§5 未决 11 项（其中 4 项阻塞开工）**、**§6 开发启动门 DoR 7 条**、§7 风险台账、§8 真源地图 | v0.1 |
-| [`docs/前后端交互接口设计.md`](docs/前后端交互接口设计.md) | **管理面 REST**：**62 个接口**（30 核心 + 32 新增模块），含 §3.1 统一响应体/错误码、§4.1 **实现分期**、附录 A 页面→接口调用矩阵；**§4.1 护栏 4（`jwt` 验人）**、**§5.7 有效期与 3 条验收** | v0.1 |
-| [`docs/MCP-Server对外接口设计.md`](docs/MCP-Server对外接口设计.md) | **产品面 MCP Server**：M1~M24 决策、5 个协议版本（`2024-11-05` ~ `2026-07-28`）、方言上限与 env 配置；§5 含**「列表过滤 ≠ 鉴权」**、§6 含 `logging` 口径（**含报文实证**）与**三条 SDK 实现约束**；**M9 上游超时上限已收紧并定案为 15s**、**方言上限归管理台** | v0.1 |
-| [`docs/数据库设计.md`](docs/数据库设计.md) | **多租户数据库设计**：**17 张表**（租户/用户/api-key/审批/通知/配置 + 服务/工具/标签/日志/产物），含物理隔离逃生舱、审批 6 条不变量、**§12 配置分层（什么进 env、什么进 DB）** + **§12.4「缺省即最严」通则** | v0.1 |
-| [`docs/数据库兼容性评估.md`](docs/数据库兼容性评估.md) | **MySQL / PostgreSQL 双库兼容评估**：兼容矩阵、开销量化、路线 A~D、实现方案（五层防线） | v0.1 |
-| [`docs/设计决策记录.md`](docs/设计决策记录.md) | **横切决策索引**：把审读发现的**设计风险**逐条变成可验收决策，并登记**落点**（A 类安全 / B 类一致性 / C 类契约矛盾 / **D 类承载缺口**）；§4 为**实测证据台账**；§6.5 为 **C 类补记 C17（方言上限归属改判）**；**§7.2 为 D1~D8**（D8 = api-key「缺省即永久」） | v0.1 |
-| [`docs/管理面MCP设计.md`](docs/管理面MCP设计.md) | 🆕 **管理面 MCP（面向 AI 编码 Agent，阶段 3 / 不急）**：端点 **`POST /admin/mcp`**（独立 servlet、**只做形态三 stateless**）、**第三套凭据 `agent_token`**、**10 个工具**（含 `service.delete` / `tool.delete`）、**4 条硬规则**（只能写草稿 / 凭据禁区 / 删除限草稿层 / SSRF 同 A3）、审计表 DDL、**10 条验收 V1~V10**、5 条假设 | v0.1 |
-| [`stack-decision.md`](stack-decision.md) | **技术选型逐维度决策**（后端框架/ORM/MCP SDK/DB/迁移/鉴权 + 前端 4 维待前端负责人）；§6 为 **MCP SDK 能力核对 + spike 实测表 + 新增冲突**；§6.8 为 **P2 真传输探针**、**§6.8.3 为 Router 方案实测通过（三形态共存）**；§8 变更记录为**单行 v0.1** | v0.1 |
+### Docker Compose 部署
 
-> 每份文件的「变更记录」在各自文首；**文件名不带版本号**，小版本一律记在文内。
->
-> **改动任一份设计文档前，先查 [`docs/设计决策记录.md`](docs/设计决策记录.md)** —— 它记录"为什么这么定"，用于避免同一条事实在两处出现两种写法（本轮审读的根因 ②）。
+前置：Docker 24+（含 compose v2）。步骤与必改项见 [deploy/README.md](deploy/README.md)。
 
-## 会话记录（聊天导出）
+```bash
+cd deploy
+cp .env.example .env
+# 编辑 .env：至少替换全部 changeme（数据库/Redis 口令、MCP_JWT_SECRET、ROOT 初始口令）
+docker compose -p mcp-rest-bridge -f docker-compose.middleware.yaml \
+  -f docker-compose.yaml --env-file .env up -d --build
+docker compose -p mcp-rest-bridge ps
+```
 
-| 目录 | 内容 |
-| --- | --- |
-| [`sessions/2026-10-15_2026-12-18_session-358803ce/`](sessions/2026-10-15_2026-12-18_session-358803ce/README.md) | **MCP REST Bridge 设计评审与定稿**（2026-10-15 ~ 2026-12-18，52 轮）：从首版 4 份设计文档到设计基线 v0.1 定稿的完整对话 —— [`chat.md`](sessions/2026-10-15_2026-12-18_session-358803ce/chat.md)（可读版）+ [`chat.jsonl`](sessions/2026-10-15_2026-12-18_session-358803ce/chat.jsonl)（结构化版）；导出约定与工具见 [`sessions/README.md`](sessions/README.md) |
+入口：`http://<host>/`（nginx 80）；探活 `/healthz`、`/readyz`；管理面 `/api/v1/**`；MCP `/mcp`、`/sse`、`/messages`；管理面 MCP `/admin/mcp`。
 
-## 当前进度
+### 本地构建与测试
 
-- ✅ 17 张蓝湖设计图逐张精读（原生分辨率）
-- ✅ 管理面接口契约（61 个）+ 对外 MCP Server 设计（5 个协议版本）
-- ✅ 多租户数据库设计（17 张表）+ 双库兼容评估（按 20 张表重估：一次性 **11~17 人日**）
-- ✅ 新增 31 个接口已并入接口文档，并按**阶段 0/1/2/3 分期**
-- ✅ **设计风险处置（2026-10-15）**：**A 类安全 6 条** + **B 类数据一致性 9 条** + **C 类契约矛盾 6 条**全部定案并落笔（含 4 条闭环、**MySQL 最低版本定 8.0.30+**；C7 经复核为**假账已撤销**）→ [`docs/设计决策记录.md`](docs/设计决策记录.md)
-  - ✅ **已作废（2026-10-21，决策 #25 / #26）**：设计图只保留**色彩关系 + UI 位置**；服务级鉴权**天然必填**、`允许调用方覆盖` **已废除** ⇒ **不用加任何列，设计图 0 处要改**。口径见 [`docs/设计决策记录.md`](docs/设计决策记录.md) **§6.7**。历史记录：**设计图重画** —— #13 服务级鉴权块加 `固定值`/`必填`/`非空`/`允许调用方覆盖`， #04/#06 工具级参数面板各加 `固定值`/`允许调用方覆盖` → 口径见 [`docs/设计决策记录.md`](docs/设计决策记录.md) **§6.2**
-  - ✅ **`resources` / `prompts` 本期范围已定并落笔**（**设计保留、不实现**）→ 见 [`docs/设计决策记录.md`](docs/设计决策记录.md) **§6.4**。⚠️ **含已认下的代价**：`resources/read` 本是 M22 的**内网兜底** → **推迟二期，本期 agent 拉不到 S3 时无退路**
-- ✅ **D 类承载缺口已开工（2026-10-15）**：**技术选型定案** —— Spring Boot **4.1.1** + MyBatis-Plus **3.5.17** + **MCP 官方 SDK `2.1.0` 混合**（仅 `2026-07-28` 自研）；工具链 **JDK 25 + Maven 3.9.16 已实测可跑**（`mvn -v` 退出码 0）→ [`stack-decision.md`](stack-decision.md)
-  - 🔴 **spike 真机跑出的 5 条新发现，已全部回写设计文档**：① **列表过滤 ≠ 鉴权 → `tools/call` 必须在处理器内重查可见性**；② **工具名运行时零校验 → 必须管理台侧自校验**（`^[A-Za-z0-9_\-.]+$`、1~128）；③ `logging` 能力 **SDK 关不掉** → 拍定**接受**并如实写明"不发通知"；④ **能力是构建期快照**（工具删空仍声明 `tools`）；⑤ **`2026-07-28` 全自研**（jar 内 `Discover` 命中 0）→ 详见 [`docs/设计决策记录.md`](docs/设计决策记录.md) **§7.2** 与 MCP 稿 **§6 实现约束**
-  - ✅ **P2 真传输探针跑通（2026-10-16）**（Spring Boot **4.1.1** / Tomcat **11.0.24** / JDK 25 + `curl` 抓真报文）→ 又得 **2 条新发现（D6 / D7）**：
-    - ✅ **D6 形态二 / 形态三不能同挂 `POST /mcp`** —— 后注册者拿到**空映射、静默失效**（不报错、能启动，但该形态永久收不到请求）；根因是三传输都以 `getRequestURI().endsWith(endpoint)` 判路径 ⇒ **`forward` 不可行**。**✅ Router 方案已跑通**：单 `EraRouterServlet` 独占 `POST /mcp` + 按 `Mcp-Method` 头**直接调 `service()`** ⇒ 实测 `initialize`→**形态二**、`Mcp-Method: tools/list`→**形态三**（回 `tool_gamma`、**无会话头**）⇒ **三形态共存可落地**（附带确认 `context-path` 兼容）
-    - ✅ **D7 超时上限已定案**：服务端 `requestTimeout`（默认 **10s**）**不掐我们的工具执行**（**我原先的担心方向错了**），真上限是**官方 SDK 客户端默认 20s** ⇒ **主人拍板：上游默认超时 = 15s**，`mcp.upstream_timeout_ms` **已由 `30000` 改为 `15000`**
-  - 🔴✅ **新发现并已改判 —— C17「方言上限一个事实两处写法」**：MCP 稿写 env 键、数据库稿写 page-managed，**生效范围与时机都不一样**。主人拍板「**放管理台/数据库**」⇒ 开关改为 **`mcp_config.mcp.file_interface_enabled`**（**热生效、可租户级覆盖**），**`MCP_DIALECT_MAX` 作废**（与开关冗余），env 只留 `MCP_NEGOTIATED_VERSION_TTL` → [`docs/设计决策记录.md`](docs/设计决策记录.md) **§6.5**
-  - ✅ **「什么进 env、什么进 DB」补完** —— 数据库稿 **§12.1 一句话判据**（3 条问题）+ **§12.1.1 env-only 完整清单（26 键 / 23 行）**：逐键给 **类型 · 默认 · 是否密钥 · 缺失时行为**；§12.3 补 A23 要求的 3 个管理面键 → [`docs/数据库设计.md`](docs/数据库设计.md) **§12.1**
-  - ✅ **安全默认值三条拍板 + 立通则（2026-10-16）** —— 起因是主人一问「**如果某个租户完全不配置安全呢**」⇒ 挖出 **D8（api-key 缺省即永久）**：① ✅ **A2 的"prod"判定 = profile**（`SPRING_PROFILES_ACTIVE` 含 `prod`，**不新增 `MCP_ENV`**）；② ✅ **人登录 7 天**（`auth.console_jwt_ttl_minutes`，租户内可配）；③ ✅ **api-key 省略有效期 → `now() + 90 天`**，要永久必须显式 `neverExpires=true` + 界面警告 + 审计日志；④ ✅ **`AuthFilter` 在 `jwt` 模式下须校验用户状态**（#18，**60 秒内生效**，否则"停用用户"是假的）→ 新增数据库稿 **§12.4「安全类配置缺省即最严」**（三类划分 + 4 条规则，正面回答该问题）；✅ **部署形态已定（2026-10-19）**：`docker-compose` **内置 nginx ⇒ 对外一个域名**，**「前后端不同 IP」靠 `proxy_pass`、对外仍同源、不需要跨域**；⚠️ 余 **#17 A23 待确认** / **#23 是否允许"前端直连后端"**（那是跨站，待定）/ **#22 强制改密 UI**（阶段 1）
-  - 🔴 **反代成了新的失效点（新增 D9）** —— ① 反代**剥掉 `Mcp-Method` 头**或**改写 `/mcp` 路径** ⇒ **三形态分流静默失效**（D6 白解决，零报错）；② **`/mcp` 必须只认 api-key、显式忽略控制台 cookie**（否则浏览器可用控制台身份**绕过 api-key 的即时撤销语义**，cookie 最长 7 天）；③ 另需 **关 `/sse` 缓冲 + 放宽 `proxy_read_timeout`** → 接口稿 **§4.1 配套 4~7**
-  - ✅ **A23 存储定案 + 中间件编排已出（2026-10-21）** —— ① **本期只做本机存储**（传 `s3` **显式拒绝启动**，绝不静默回落）；② **S3 留接口**，`MCP_S3_*` 6 键二期预留；③ **产物 TTL = 一周（168h）可配，范围 1~720**；④ 🆕 **补 `artifact.url_ttl_minutes` = 15** —— M22 的"短 TTL 签名 URL"**原本无键无值 = 无承载**；⑤ 🔴 **本机存储必须自带下载端点 `GET /artifacts/{id}?sig=`**（独立路径、`AuthFilter` 放行、只认 URL 签名，**否则 MCP 客户端拿不到文件**）→ [`docs/数据库设计.md`](docs/数据库设计.md) **§12.3** / **§12.1.1**
-  - 📦 **新增 `deploy/docker-compose.middleware.yaml`** —— MySQL 8.0.36 / PostgreSQL 14 / Redis 7.4 / **MinIO（含自动建桶）**，**不含 nginx**（nginx 属业务编排）+ **`deploy/.env.example`**；顺手补 `.gitignore`（`.env` / `target/` / `node_modules/`）
-  - 🎨 **UI 改动清单已汇总** → [`docs/设计决策记录.md`](docs/设计决策记录.md) **§6.6**：**11 张图要改 / 6 张不动** + 阶段 1~3 待新画页面
-    - → [`docs/设计决策记录.md`](docs/设计决策记录.md) **§7.2 D6/D7** + [`stack-decision.md`](stack-decision.md) **§6.8**
+前置：JDK 25、Maven 3.9.16、Docker（Testcontainers 跑 MySQL/PostgreSQL）。
 
-## 下一步（按阶段，不急）
+```bash
+cd backend
+MCP_TEST_DB=mysql mvn -B -ntp verify
+MCP_TEST_DB=postgresql mvn -B -ntp verify
+```
 
-1. **第一批交付 = 阶段 0**（**30 个核心接口，无用户概念**：配服务 → 导工具 → 对外供 MCP）→ 先出这 30 个的**字段级契约**；随后 **阶段 1**（登录 4 + 租户 4 + 用户 5 + api-key 5 = **18 个接口**）
-2. **出真 DDL**：`V1~V4` 两套脚本（MySQL + PostgreSQL），17 张表 + 种子数据（默认租户 + ROOT）
-3. **Apifox 导入源**：从 Apifox 指定项目/模块读取接口并作为工具导入（[016](specs/016-apifox-import-source/README.md)）；原「把本系统接口导入 Apifox 同步」方向已按用户澄清作废（015 归档）
-4. **继续过风险批次**：批次 3（C 类契约矛盾）✅ 已过完（§6）；**批次 4 = D 类承载缺口**（18 条，阻塞 5）→ **技术选型 ✅ 已定案**（[`stack-decision.md`](stack-decision.md)）。**余下**：`backend.test` + 三个目录名、~~S4「era 分流」运行验证（探针 P2）~~ ✅ **已完成（发现硬冲突 D6）**、~~`requestTimeout` 与上游 30s 超时优先级核实~~ ✅ **已完成（上游超时已定 15s，D7）**、CI / env 密钥清单 / NFR / 测试策略 / 部署发布备份（见 [`docs/设计决策记录.md`](docs/设计决策记录.md) **§7.3**）
-5. 剩余待拍板：双库路线（建议 B）、迁移工具（建议 Flyway）、api-key 配额、站外通知通道
+### 规格与卡口
 
-## 原始素材
+```bash
+bash harness/verify-spec.sh                 # 全仓 spec 骨架
+python3 backend/scripts/ci-gates.py         # CI 卡口（迁移成对/方言/DDL/禁词/密钥等）
+bash harness/verify-one.sh 001-backend-scope
+```
+
+> `harness/verify-e2e.sh` 与 `harness/verify-visual.sh` 目前是**未集成桩**（exit 2），不参与后端验收，也不得改成 0 冒充通过；详见 [harness/README.md](harness/README.md)。
+
+## 文档地图
 
 | 位置 | 内容 |
 | --- | --- |
-| `ui_design/` | 设计稿 PSD 源文件 |
-| `_work/lanhu/` | **17 张蓝湖原生图（PNG）+ `manifest.json`**（含尺寸与来源 URL，重新下载需登录） |
-| `_work/*.py` | 蓝湖抓取 / PSD 解析 / 画板裁剪脚本 |
-| `_work/spike/` | **技术选型 spike 探针**：`mcp-probe`（Maven 工程，`S3Capabilities` / `DynamicAssembly` 两个探针）+ **`mcp-boot-probe`**（**Spring Boot 4.1.1 真传输探针 P2**：三形态挂载 + `curl` 抓 `initialize` / `tools/list` / `tools/call` / `server/discover` 真报文）+ `mcp-core-2.1.0.jar` 与 sources jar（已解出 99 个 `.java` 到 `sdk-src/`）。⚠️ **刻意放在 `_work/` 下**，不破坏"设计阶段仓库只有 Markdown + UI 资产"的边界 |
+| [`specs/`](specs/) | **实现真源**：001 总览 + 002~016 子 spec（design / requirements / tasks / implementation 与验收证据） |
+| [`docs/`](docs/) | **v0.1 冻结设计基线（2026-10-23，历史设计输入）**：[设计基线](docs/设计基线.md)（红线 19 条 + 决策索引 + DoR）、[前后端交互接口设计](docs/前后端交互接口设计.md)、[MCP-Server对外接口设计](docs/MCP-Server对外接口设计.md)、[数据库设计](docs/数据库设计.md)、[数据库兼容性评估](docs/数据库兼容性评估.md)、[设计决策记录](docs/设计决策记录.md)、[管理面MCP设计](docs/管理面MCP设计.md) |
+| [`stack-decision.md`](stack-decision.md) | 技术选型（后端已定案；前端 4 维仍标 `owner: 前端负责人`） |
+| [`deploy/README.md`](deploy/README.md) | 部署、nginx 反代、健康检查、备份恢复、多实例、用户手册限制 |
+| [`harness/README.md`](harness/README.md) | 验证脚本入口约定（verify-one / verify-spec / verify-e2e / verify-visual） |
+| [`sessions/`](sessions/README.md) | 设计评审与定稿会话导出（52 轮） |
 
-## 工作约定（给下一个 agent 的接手说明）
+> ⚠️ **口径提示**：`docs/` 中部分旧计数/描述（62 接口 / 30 核心、env 27、V1~V4、旧 Apifox 同步方向等）与现状不一致，属于历史稿未全面回写；**实现与验收以 `specs/` 及 `implementation.md` 为准**，真实契约以代码与子 spec 为准。
 
-1. **一个主题只留一个文件，文件名不带版本号**；小版本一律记在文首的「变更记录」里，**不要新建带版本号的文件名**；
-2. 未定案的事项写在每份文档**文末的「待确认」章节**（`数据库设计.md` 第 19 章还列了"按推荐值落笔、可否决"的 9 条）；
-3. 汇报"已完成"必须附三样证据：**真实执行的命令日志 + 文件 diff/stat + 退出码**；
-4. 环境：**Windows + PowerShell（`pwsh`）**，路径用 Windows 形式；本会话文件策略为 `danger-full-access`；
-5. 沟通语言中文；主人不喜欢长篇估算，喜欢"结论先给 + 取舍直说"；
-6. **接口文档是唯一契约来源**：`docs/前后端交互接口设计.md`（管理面）+ `docs/MCP-Server对外接口设计.md`（对外 MCP）。
+### 规格索引
+
+| 阶段/主题 | 规格 |
+| --- | --- |
+| 总览 | [001-backend-scope](specs/001-backend-scope/README.md) |
+| 阶段 0 底座与管理面 | [002-backend-foundation](specs/002-backend-foundation/README.md) · [003-database-schema](specs/003-database-schema/README.md) · [004-rest-services-tags](specs/004-rest-services-tags/README.md) · [005-rest-tools](specs/005-rest-tools/README.md) · [013-rest-imports](specs/013-rest-imports/README.md) |
+| 阶段 0 MCP 与产物 | [006-mcp-transports](specs/006-mcp-transports/README.md) · [007-mcp-tool-runtime](specs/007-mcp-tool-runtime/README.md) · [008-artifacts-ssrf](specs/008-artifacts-ssrf/README.md) |
+| 阶段 1~3 | [009-auth-tenants-users-apikeys](specs/009-auth-tenants-users-apikeys/README.md) · [010-approval-config](specs/010-approval-config/README.md) · [011-notifications-admin-mcp](specs/011-notifications-admin-mcp/README.md) |
+| 部署 / 真实客户端 / 导入源 | [012-deploy-ci-observability](specs/012-deploy-ci-observability/README.md) · [014-dsh-mcp-compat](specs/014-dsh-mcp-compat/README.md) · [016-apifox-import-source](specs/016-apifox-import-source/README.md) · [015 已归档](specs/015-apifox-verification/README.md) |
+
+## 原始素材与设计稿
+
+蓝湖项目：[mcp-rest-bridge](https://lanhuapp.com/link/#/invite?sid=qx0jnZtS)
+
+| 位置 | 内容 |
+| --- | --- |
+| `ui_design/` | 设计稿 PSD 源文件：`首页与服务列表.psd`、`服务的创建与导入.psd`、`工具.psd` |
+| `ui_design/svg/` | 14 个设计图图标 SVG（home / server / tools / 导入 / 编辑 / 保存 / 删除等） |
+| `_work/lanhu/` | 17 张蓝湖原生图（PNG，1920×1080 或 800×540）+ `manifest.json`（含尺寸与来源 URL） |
+| `_work/boards/`、`_work/preview/` | 画板裁剪图与 PSD 预览导出 |
+| `_work/*.py` | 蓝湖抓取 / PSD 解析 / 画板裁剪脚本；`_work/spike/` 为技术选型探针（不进入运行时） |
+
+**设计图覆盖**：17 张图对应阶段 0 的首页、服务列表/创建/导入流程、工具列表/编辑/参数/响应体，已全部收官（0 处要改）。校验、错误、失败态不进设计图，规则见 [`docs/设计决策记录.md`](docs/设计决策记录.md) **§6.7**；阶段 1~3 的登录、用户/租户、api-key、配置、审批、通知等页面尚无 mockup（见同稿 **§6.8**）。
+
+## 遗留与不声明（非阻塞）
+
+- **U11 后续**：NFR/SLO、压测、Prometheus/OTel、镜像发布流水线尚未做；012 已交付 health/CI/测试分层/备份/限制。
+- **真实客户端**：仅 DSH 0.4.0-rc.1 已验证；Dify/Codex/OpenClaw/WorkBuddy 等后置，不宣称已验证。
+- **前端**：前端工程与 UI E2E/视觉验证不在本仓库范围；Apifox 导入源的前端来源选择器由前端按 [`docs/前后端交互接口设计.md`](docs/前后端交互接口设计.md) §5.4.4 接入。
+- **明确不做/二期**：`resources`/`prompts`、长连接上游、S3、OAuth/SSO、`stdio`、用户组、站外通知/推送、MRTR。
+- **docs 历史稿**：`docs/` 与 `stack-decision.md` 的旧计数/旧待办未全面回写，以 `specs/` 与代码为准。
+
+## 工作约定
+
+1. **规格先行**：新主题先看 `specs/001-backend-scope/README.md` 的地图与相关子 spec；新 spec 用 LeanSpec 维护 frontmatter（状态、依赖、时间戳）。
+2. **一个主题只留一个文件**：文件名不带版本号，小版本记在文首变更记录；不手工新建重复文档。
+3. **验收不造假**：汇报完成附真实命令日志 + diff/stat + 退出码；`verify-e2e.sh` / `verify-visual.sh` 的 exit 2 保持原样，不能改写成绿。
+4. **契约与真源**：实现口径以 `specs/**/design.md` 与 `implementation.md` 为准；`docs/` 为设计输入（v0.1 冻结）。
+5. 沟通语言中文；结论先给，取舍直说。
 
 ## License
 
