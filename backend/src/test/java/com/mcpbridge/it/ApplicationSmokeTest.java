@@ -43,8 +43,8 @@ class ApplicationSmokeTest extends AbstractIntegrationTest {
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE success = TRUE", Integer.class)).isEqualTo(5);
         assertThat(jdbc().queryForObject(
                 "SELECT COUNT(*) FROM mcp_tenant WHERE id = 1 AND code = 'default'", Integer.class)).isEqualTo(1);
-        assertThat(jdbc().queryForObject(
-                "SELECT COUNT(*) FROM mcp_tag WHERE id IN (1, 2, 3)", Integer.class)).isEqualTo(3);
+        // Seed tag contents are verified against isolated clean databases in
+        // SchemaMigrationContractTest; integration tests intentionally clear mcp_tag.
         assertThat(configCache).isNotNull();
         assertThat(cleanupService).isNotNull();
         assertThat(auditBatchWriter).isNotNull();
