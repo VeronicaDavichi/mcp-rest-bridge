@@ -52,7 +52,7 @@
 
 ## Round 16 补齐（T-RT1 / T-RT2）
 
-- **`McpBundleManager`**（`com.mcpbridge.mcp.runtime`）：每租户缓存 `TenantMcpBundle`，60s TTL 兜底；`invalidate(tenantId)`（0=清全部）、`invalidateAndBroadcast`（本地清 + Redis `mcp:bundle:invalidate`）、`invalidateAfterCommit`（事务提交后执行，无事务立即执行）；独立 Redis 订阅容器，模式与 `ConfigCache` 一致。
+- **`McpBundleManager`**（`com.veronicadavichi.mcprestbridge.mcp.runtime`）：每租户缓存 `TenantMcpBundle`，60s TTL 兜底；`invalidate(tenantId)`（0=清全部）、`invalidateAndBroadcast`（本地清 + Redis `mcp:bundle:invalidate`）、`invalidateAfterCommit`（事务提交后执行，无事务立即执行）；独立 Redis 订阅容器，模式与 `ConfigCache` 一致。
 - **读取路径**：`McpEndpointController`（形二/形三）与 `McpSseController`（`GET /sse` 快照）改为 `bundleManager.get(tenantId)`；`McpToolCatalogService.load` 保留为未缓存构建器。
 - **写触发点**（均在事务提交后失效，失败不使业务写失败）：
   - `ServiceService`：create/update/delete/deleteWithoutAudit/setStatus/setStatusWithoutAudit（含级联删工具/鉴权参数；批量、导入、变更审批、管理面 MCP 共用这些方法）。

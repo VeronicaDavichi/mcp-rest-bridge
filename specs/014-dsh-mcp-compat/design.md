@@ -73,4 +73,4 @@
 
 ## 不做 / 后续
 
-- 改 DSH 本体/写 DSH 插件、`stdio`（不提供、不验收）、OAuth、`resources`/`prompts`、`subscriptions/listen`/工具变更推送（DSH 按 `ttlMs` 缓存 `tools/list`，变更后等待缓存过期/重连；`listChanged:false`）、把 legacy 回退当验收、Dify/Codex/OpenClaw/WorkBuddy、Apifox 验证（→015）、管理面 MCP。
+- 改 DSH 本体/写 DSH 插件、`stdio`（不提供、不验收）、OAuth、`resources`/`prompts`、`subscriptions/listen`/工具变更推送（DSH 按 `ttlMs` 缓存 `tools/list`，变更后等待缓存过期/重连；`listChanged:false`）、把 legacy 回退当验收、Dify/Codex/OpenClaw/WorkBuddy、Apifox 导入源（→016）、管理面 MCP。

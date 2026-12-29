@@ -36,5 +36,5 @@ type: design-first
 ## 依赖 / 不在本 spec
 
 - 上游：[003](../003-database-schema/README.md)、[005-rest-tools](../005-rest-tools/README.md)（ToolInput 校验/写入）、[接口稿 §5.4](../../docs/前后端交互接口设计.md)
-- 下游：无（导出→导入往返由 005 提供样例）
+- 下游：[016-apifox-import-source](../016-apifox-import-source/README.md)（Apifox 项目/模块作为新的导入源，复用本 spec 的会话/commit 流程；导出→导入往返由 005 提供样例）
 - 不在：步骤② 实时校验（纯前端）、resources 导入、非 OpenAPI 格式、导入历史查询

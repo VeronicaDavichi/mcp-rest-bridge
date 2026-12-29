@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.mcpbridge.infra.DialectSqlMapper">
+<mapper namespace="com.veronicadavichi.mcprestbridge.infra.mapper.DialectSqlMapper">
 
-    <resultMap id="trafficBucketRow" type="com.mcpbridge.infra.TrafficBucketRow">
+    <resultMap id="trafficBucketRow" type="com.veronicadavichi.mcprestbridge.infra.entity.TrafficBucketRow">
         <result property="bucketStart" column="bucket_start"/>
         <result property="calls" column="calls"/>
         <result property="failures" column="failures"/>

@@ -54,7 +54,7 @@
 
 ### C. 通知事件与 011 交接（REQ-A2.4 / T-A6）
 
-- 新增 `com.mcpbridge.notifications`：`NotificationEvent`（type/tenantId/actorUserId/actorName/targetType/targetId/targetName/requestId/action/requesterUserId/requesterName/comment/cascadeToolCount/createdAt）、`NotificationPublisher.publish(event)`；010 落地时为临时 `RecordingNotificationPublisher`，**Round 10 起为 011 的 `NotificationService`（唯一 `NotificationPublisher`）+ 有界观察者 `RecordingNotificationPublisher`**。
+- 新增 `com.veronicadavichi.mcprestbridge.notifications`：`NotificationEvent`（type/tenantId/actorUserId/actorName/targetType/targetId/targetName/requestId/action/requesterUserId/requesterName/comment/cascadeToolCount/createdAt）、`NotificationPublisher.publish(event)`；010 落地时为临时 `RecordingNotificationPublisher`，**Round 10 起为 011 的 `NotificationService`（唯一 `NotificationPublisher`）+ 有界观察者 `RecordingNotificationPublisher`**。
 - 010 发出：提交 → `REQUEST_SUBMITTED`；批准 → `REQUEST_APPROVED` + `OBJECT_CREATED|UPDATED|DELETED`（服务删除仅 1 条 OBJECT_DELETED，带 `cascadeToolCount`，不逐工具发）；驳回 → `REQUEST_REJECTED`（含 comment）；撤回不发。事件在**业务事务内**交给 publisher；默认记录器在 **after-commit** 才记录，故回滚的批准/提交不会产生事件（已测）。
 - **交接给 011（Round 10 已落地）**：`NotificationService.publish(event)` 实现 `NotificationPublisher`，after-commit 先让 `RecordingNotificationPublisher` 同步记录（010 事件断言保持），再按 011 N2/N3 异步扇出 500 分块、模板、`notify.retention_days` 的 `expire_at` 落库；收件人（REQUEST_SUBMITTED→ADMIN+/排除申请人；APPROVED/REJECTED→申请人；OBJECT_*→同租户 ACTIVE 除操作者）、幂等/归属/清理与 010 审批事件联调测试见 011 `implementation.md`（`NotificationIntegrationTest`）。
 

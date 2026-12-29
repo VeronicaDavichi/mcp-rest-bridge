@@ -12,8 +12,8 @@
 
 | # | 决策 |
 | --- | --- |
-| F1 | 目录：`backend/` Java 工程；`frontend/` 留给前端；`harness/` 维持现状。包根 `com.mcpbridge`，主类 `McpRestBridgeApplication`；分层 `common / config / auth / infra / modules / mcp`。 |
-| F2 | `groupId=com.mcpbridge`、`artifactId=mcp-rest-bridge`、`version=0.1.0-SNAPSHOT`；Maven 3.9.16 + JDK 25；`maven-compiler-plugin` release 25。 |
+| F1 | 目录：`backend/` Java 工程；`frontend/` 留给前端；`harness/` 维持现状。包根 `com.veronicadavichi.mcprestbridge`，主类 `McpRestBridgeApplication`；分层 `common / config / auth / infra / modules / mcp`。`infra` 与 `artifacts` 内部同样按 `controller / service / entity / mapper / dto`（及 `config / util / security / storage / context`）分层。 |
+| F2 | `groupId=com.veronicadavichi.mcprestbridge`、`artifactId=mcp-rest-bridge`、`version=0.1.0-SNAPSHOT`；Maven 3.9.16 + JDK 25；`maven-compiler-plugin` release 25。 |
 | F3 | 双库路线 = **B 同级**，迁移 = **Flyway**（关闭 Q2/Q3）；`MCP_DB_DIALECT` 唯一决定方言；MySQL JDBC URL 必须含 `connectionTimeZone=UTC`（启动校验）。 |
 | F4 | 启动校验 `StartupGuard implements InitializingBean`，在 Tomcat 启动前抛出使上下文失败的异常；**所有缺失/非法键一次列全**。 |
 | F5 | 插件链：TenantLine → **SoftDeleteInnerInterceptor（自研）** → DynamicTableName（预留） → Pagination → OptimisticLocker（对 DB C12 顺序的唯一扩展）。 |
@@ -31,7 +31,7 @@
 ```
 backend/
   pom.xml
-  src/main/java/com/mcpbridge/
+  src/main/java/com/veronicadavichi/mcprestbridge/
     McpRestBridgeApplication.java
     common/   ApiResponse, ErrorCode, BizException, GlobalExceptionHandler, PageResult, TraceIdFilter, Sensitive
     config/   EnvProperties, StartupGuard, MybatisPlusConfig, JacksonConfig, AsyncConfig, ConfigCache
@@ -85,7 +85,7 @@ backend/
 
 ## 持久层
 
-- MyBatis-Plus：`@MapperScan("com.mcpbridge.modules.**.mapper")` + `com.mcpbridge.infra`；XML 在 `resources/mapper`；分页 `PaginationInnerInterceptor`（按 `DbType` 自动识别）；乐观锁 `OptimisticLockerInnerInterceptor`。
+- MyBatis-Plus：`@MapperScan("com.veronicadavichi.mcprestbridge.modules.**.mapper")` + `com.veronicadavichi.mcprestbridge.infra`；XML 在 `resources/mapper`；分页 `PaginationInnerInterceptor`（按 `DbType` 自动识别）；乐观锁 `OptimisticLockerInnerInterceptor`。
 - 租户：`TenantLineInnerInterceptor` 自动追加 `tenant_id`；忽略表 `mcp_tenant`、`mcp_config`；登录按 `tenant_code` 查 `mcp_user` 的 SQL 显式绕过；清理用独立 `SqlSessionFactory`（无插件）。`TenantContext`（ThreadLocal）由 `AuthFilter` 设置/清理；异步与定时任务显式传 `tenantId`。
 - 软删：`SoftDeleteInnerInterceptor`（自研，JSqlParser）：表清单 = `mcp_tenant, mcp_user, mcp_client_token, mcp_service, mcp_service_auth_param, mcp_tag, mcp_tool`；SELECT/UPDATE/DELETE 缺少 `deleted_seq` 条件时按表别名补 `AND <alias>.deleted_seq = 0`；跳过 INSERT、已有 `deleted_seq`、清理 Mapper；解析失败直接抛错（不静默放行）。软删统一 SQL：`UPDATE t SET deleted_seq = id, updated_at = ?, version = version + 1 WHERE id = ? AND deleted_seq = 0`。
 - 乐观锁：实体 `@Version`；`updateById` 影响行 0 → `40901` 并读当前对象回 `data.current`；自定义 SQL 必须手工 `version = version + 1` 且 `WHERE version = ?`。`mcp_config`/`mcp_user` 不参与（F7）。

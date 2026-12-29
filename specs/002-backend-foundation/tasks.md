@@ -10,7 +10,7 @@
 
 ## Phase F1: 工程骨架
 
-- [x] **T-F1** 创建 `backend/` Maven 工程（`com.mcpbridge`；Boot 4.1.1 / JDK 25 / MP 3.5.17 / Flyway / MCP SDK 2.1.0 / Jackson 3）
+- [x] **T-F1** 创建 `backend/` Maven 工程（`com.veronicadavichi.mcprestbridge`；Boot 4.1.1 / JDK 25 / MP 3.5.17 / Flyway / MCP SDK 2.1.0 / Jackson 3）
   - Test: `mvn -q -DskipTests package` exit 0；`mvn -v` JDK 25；包根/目录符合 design.md
   - Refs: REQ-F1
 

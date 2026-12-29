@@ -40,7 +40,7 @@
 
 ## 协议夹具（T-DSH1）
 
-新增 `backend/src/test/java/com/mcpbridge/it/DshProtocolFixtureTest.java`（dev 上下文，2 用例，JDK `HttpServer` daemon 线程 echo 上游）：
+新增 `backend/src/test/java/com/veronicadavichi/mcprestbridge/it/DshProtocolFixtureTest.java`（dev 上下文，2 用例，JDK `HttpServer` daemon 线程 echo 上游）：
 
 1. DSH 形状现代请求 `server/discover` → `tools/list` → `tools/call`：命名空间 `_meta`、现代头、`Accept`、base64 `Mcp-Name`；仅 `dsh_echo` 可见；缺参 `isError:true` 且上游计数不变；禁用工具 `-32602`；无 `structuredContent`；无 `initialize`。
 2. 负例：缺 `_meta` → `-32602`；错 `Mcp-Method` → `-32020`；`Accept` 缺项 → `-32600`；版本不支持 → `-32022` 且 `data.supported`；legacy `initialize` 仍可用（非主路径）。

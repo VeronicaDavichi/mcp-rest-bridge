@@ -11,7 +11,7 @@
 | `deploy/docker-compose.middleware.yaml` | MySQL 8.0.36 / PostgreSQL 14 / Redis 7.4（AOF）/ MinIO（二期预留）；卷持久化；healthcheck |
 | `deploy/docker-compose.yaml` | 业务容器：`backend`（本机构建镜像 + 产物卷 `artifact-data`）+ `frontend`（nginx 1.27-alpine，静态 + 同源反代） |
 | `deploy/nginx.conf` | 同源入口；`proxy_pass http://backend:8080;` 不改写路径；不设置/不剥离任何 `Mcp-*` 头；MCP/SSE 关缓冲 + 长超时 |
-| `deploy/.env.example` | 中间件 + 后端全部环境变量示例（27 个后端键；占位值，无真实密钥） |
+| `deploy/.env.example` | 中间件 + 后端全部环境变量示例（30 个后端键；占位值，无真实密钥） |
 | `deploy/frontend-dist/index.html` | 前端构建产物占位页；前端团队产出替换该挂载目录 |
 | `backend/scripts/ci-gates.py` | CI 卡口（迁移成对 / 方言禁词 / DDL 禁项 / TaskDecorator·@TableLogic / sh CR / 硬编码密钥 / check_spec），含 `--self-test` 违规样本 |
 | `.github/workflows/backend-ci.yml` | push/PR：gates 自测 + gates → `mvn verify`（mysql/postgresql matrix，Testcontainers）→ 失败上传 surefire 报告 |
@@ -118,6 +118,7 @@ Redis（AOF 已开）：可保留 `/data/appendonlydir` 卷快照；或 `docker 
 
 - `.env` 只存于部署主机（权限 600）或 secret store；禁止提交或写入镜像。
 - `MCP_JWT_SECRET` ≥32 字符；轮换后所有旧 console JWT 立即失效（用户需重新登录），需**重启全部实例**（各实例读取同一 env）。`MCP_ROOT_INIT_PASSWORD` 只在首次创建 ROOT 时使用，之后由用户修改，不在每次启动覆盖。
+- Apifox 导入源默认读取 `https://api.apifox.com`；`MCP_APIFOX_ACCESS_TOKEN` 可留空，调用方通过 `X-Apifox-Access-Token` 传入。`MCP_APIFOX_API_BASE_URL` 仅管理员配置（私有化地址），不接受请求级覆盖；`MCP_APIFOX_TIMEOUT_MS` 控制出站超时。token 不写入数据库/审计/日志。
 - DB/Redis 口令轮换：改中间件容器与 `.env` 两侧后滚动重启；Redis 口令同时用于缓存/广播与 worker lease。
 - 会话/连接会因重启短暂中断；形二/三无状态可重试，形一需客户端重连并重新 `initialize`。
 
@@ -141,4 +142,4 @@ cd backend && MCP_TEST_DB=postgresql mvn -B -ntp verify
 ```
 
 GitHub Actions 工作流见 `.github/workflows/backend-ci.yml`：gates job → 双库 matrix `mvn verify`，失败上传 surefire 报告。
-CI 只跑自动化测试；Apifox（015）与 DSH 真机（014）是独立验收，不混入自动化；`harness/verify-e2e.sh`/`verify-visual.sh` 仍为未实现（exit 2），不伪造通过。
+CI 只跑自动化测试；Apifox 导入源（016，原 015 已归档）与 DSH 真机（014）是独立验收，不混入自动化；`harness/verify-e2e.sh`/`verify-visual.sh` 仍为未实现（exit 2），不伪造通过。

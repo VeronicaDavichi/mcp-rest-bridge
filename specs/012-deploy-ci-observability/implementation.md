@@ -19,7 +19,7 @@
 
 - **`backend/Dockerfile` + `.dockerignore`**：`maven:3.9-eclipse-temurin-25` 构建（`mvn -B -ntp -DskipTests package`）→ `eclipse-temurin:25-jre`；安装 `curl`；非 root `mcpbridge`（uid 10001，`HOME=/app`）；`WORKDIR /app`、`EXPOSE 8080`、`VOLUME /var/lib/mcpbridge/artifacts`、`HEALTHCHECK ... curl /readyz`、`JAVA_OPTS=-XX:MaxRAMPercentage=75 -Duser.timezone=UTC`、`ENTRYPOINT sh -c exec java $JAVA_OPTS -jar /app/app.jar`。
 - **`deploy/docker-compose.yaml`**：`backend`（build `../backend`、`env_file: .env`、`artifact-data` 卷、`depends_on redis service_healthy`、`restart: unless-stopped`、本机映射 `${BACKEND_PORT:-8080}:8080`）+ `frontend`（`nginx:1.27-alpine`、`./nginx.conf`、`./frontend-dist` 占位静态页、`${FRONTEND_PORT:-80}:80`）。
-- **`deploy/.env.example`** 重写：中间件 + 后端共 27 个后端键（21 个生效 + S3 预留 6 个），`SPRING_PROFILES_ACTIVE=prod` + `MCP_AUTH_MODE=jwt` 默认；口令/密钥均 `changeme*` 占位；删除已作废的 `MCP_DB_TYPE/HOST/PORT/NAME` 段。**修复既有缺陷**：`docker-compose.middleware.yaml` 的 redis healthcheck 使用容器内 `$REDIS_PASSWORD` 但未注入该环境变量（始终 unhealthy）→ 增 `REDIS_PASSWORD`。
+- **`deploy/.env.example`** 重写：中间件 + 后端共 27 个后端键（21 个生效 + S3 预留 6 个；016 追加 3 个 Apifox 可选键后为 30），`SPRING_PROFILES_ACTIVE=prod` + `MCP_AUTH_MODE=jwt` 默认；口令/密钥均 `changeme*` 占位；删除已作废的 `MCP_DB_TYPE/HOST/PORT/NAME` 段。**修复既有缺陷**：`docker-compose.middleware.yaml` 的 redis healthcheck 使用容器内 `$REDIS_PASSWORD` 但未注入该环境变量（始终 unhealthy）→ 增 `REDIS_PASSWORD`。
 - **`deploy/nginx.conf`**：`proxy_pass http://backend:8080;`（无 URI，不改写路径）；公共头 Host/X-Real-IP/X-Forwarded-For/X-Forwarded-Proto；**不设置/不剥离任何 `Mcp-*` 头**；`= /mcp`、`= /admin/mcp`、`= /sse`、`= /messages` 关缓冲/缓存 + 3600s 超时 + `Connection ""`（并重复公共头，避免 location 覆盖继承）；`/artifacts/` 300s；`/api/`、`/healthz`、`/readyz` 60s；`/` 静态回退；`client_max_body_size 11m`。
 - **实测（Docker 29.9.3 / compose v5.7.0）**：镜像构建成功；合并启动 `-p mcp-rest-bridge -f docker-compose.middleware.yaml -f docker-compose.yaml --env-file .env up -d mysql redis backend frontend` → mysql/redis/backend healthy、frontend up；backend 迁移到 v5 并日志 `Database migration version: 5`；`/healthz`/`/readyz` 直连与经 nginx 均 200；`docker exec id` → `uid=10001(mcpbridge)`；重启 backend 后服务数据与 `artifact-data` 卷内文件仍在。
 - **D9 实测（正例）**：经 nginx `POST /mcp` `initialize` → 形态二 `protocolVersion=2025-06-18`/`serverInfo=mcp-rest-bridge`；modern `tools/list`（`MCP-Protocol-Version: 2026-07-28` + `Mcp-Method`）→ 形态三 `resultType=complete`；`/admin/mcp` `server/discover` → `supportedVersions=["2026-07-28"]`；`GET /sse` 200 `text/event-stream`，首事件 `event:endpoint` **23ms**；`/artifacts/12345?sig=bad` 到达应用（404，非 nginx 404 页）；`/` 占位页 200；`/api/v1/auth/me`、`/api/v1/services` 经 nginx 正常。
@@ -78,8 +78,8 @@
 
 - Compose 的 `frontend` 使用 `deploy/frontend-dist` 占位页（仓库无前端工程）；正式部署替换为前端 dist。
 - `backend` 仅在 compose 中依赖 `redis healthy`；DB 未就绪时靠 Flyway 启动失败 + `restart: unless-stopped` 重试（符合 O3 决定）。实测 MySQL 先起后 backend 一次成功。
-- `.env` 中 27 个后端键含 S3 预留键（本期不读）；`MCP_TEST_DB` 为 Testcontainers 选择器，不写入部署 `.env.example`。
+- `.env` 中 27 个后端键含 S3 预留键（本期不读）；016 追加 `MCP_APIFOX_*` 3 键；`MCP_TEST_DB` 为 Testcontainers 选择器，不写入部署 `.env.example`。
 - Compose 测试用 ignored 的 `deploy/.env` 临时覆盖端口（18080/18081）与 dev 鉴权；`.env.example` 默认仍是 prod+jwt、80/8080。提交物不含 `.env`。
 - Round 13 双实例/恢复演练复用 ignored `.env`（dev 鉴权）并手工起容器（18081/18082）；nginx 粘性/反例在 18083/18084；均非提交物，测试后已清理。
 - PostgreSQL 备份/恢复与 WAL 归档仅写入 `deploy/README.md` 命令；演练在 MySQL 路径完成。
-- `harness/verify-e2e.sh`/`verify-visual.sh` 保持 exit 2；Apifox 真机仍归 015；DSH 真机归 014（见 [014 implementation](../014-dsh-mcp-compat/implementation.md)）。
+- `harness/verify-e2e.sh`/`verify-visual.sh` 保持 exit 2；Apifox 导入源归 016（015 已归档）；DSH 真机归 014（见 [014 implementation](../014-dsh-mcp-compat/implementation.md)）。

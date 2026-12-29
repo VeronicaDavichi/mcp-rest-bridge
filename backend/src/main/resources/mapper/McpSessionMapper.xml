@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.mcpbridge.mcp.session.mapper.McpSessionMapper">
+<mapper namespace="com.veronicadavichi.mcprestbridge.mcp.session.mapper.McpSessionMapper">
 
     <insert id="insert">
         INSERT INTO mcp_session (
@@ -13,7 +13,7 @@
         )
     </insert>
 
-    <select id="selectById" resultType="com.mcpbridge.mcp.session.mapper.SessionRow">
+    <select id="selectById" resultType="com.veronicadavichi.mcprestbridge.mcp.session.mapper.SessionRow">
         SELECT session_id, tenant_id, token_id, transport, negotiated_version,
                client_info_json, created_at, last_seen_at, expires_at
         FROM mcp_session

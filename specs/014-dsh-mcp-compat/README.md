@@ -38,4 +38,4 @@ type: design-first
 
 - 上游：[006](../006-mcp-transports/README.md)（三形态/EraRouter/现代报文，Round 15 已完成）、[007](../007-mcp-tool-runtime/README.md)（工具运行时，Round 16 已完成）、[008](../008-artifacts-ssrf/README.md)（产物）；上游均已完成，**014 已于 2026-12-29 完成验收（含过期/禁用 key 真机；联调夹具保留说明见 implementation）**。
 - 下游：[001](../001-backend-scope/README.md) 的真实客户端口径、[012](../012-deploy-ci-observability/README.md) 的验收引用。
-- 不在：改 DSH profile 或写 DSH 插件、`stdio`（不提供/不使用）、OAuth、其它真实客户端、Apifox（→[015](../015-apifox-verification/README.md)）、管理面 MCP（不属于 DSH 数据面验收）。
+- 不在：改 DSH profile 或写 DSH 插件、`stdio`（不提供/不使用）、OAuth、其它真实客户端、Apifox（→[015 归档](../015-apifox-verification/README.md) / [016 导入源](../016-apifox-import-source/README.md)）、管理面 MCP（不属于 DSH 数据面验收）。

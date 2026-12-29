@@ -1,5 +1,5 @@
 ---
-status: planned
+status: archived
 created: 2026-12-28
 priority: high
 tags:
@@ -9,14 +9,18 @@ tags:
 - u11
 parent: 001-backend-scope
 created_at: 2026-12-28T11:02:54.518240500Z
-updated_at: 2026-12-28T11:02:54.518240500Z
+updated_at: 2026-12-29T14:22:46.605781400Z
+transitions:
+- status: archived
+  at: 2026-12-29T14:22:46.605781400Z
 type: design-first
 ---
-
 # Apifox 双路真机验证：apifox-mcp 与 apifox-cli
 
-> **Status**: planned · **Priority**: high · **Created**: 2026-12-28
+> **Status**: archived · **Priority**: high · **Created**: 2026-12-28
 > **工作流**: Design-First · **环境由用户提供**；真机执行前保持 planned，**当前未写入 Apifox**
+
+> ⚠️ **已归档（2026-12-29）**：用户澄清 Apifox 集成的原意为「从 Apifox 指定项目/模块读取接口并作为工具导入」，不是把本系统接口反向导入 Apifox 做验证。该需求已由 [016-apifox-import-source](../016-apifox-import-source/README.md) 承接；本 spec 未实施，归档保留历史。
 
 ## Spec Files
 
