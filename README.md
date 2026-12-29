@@ -1,5 +1,7 @@
 # MCP REST Bridge
 
+> 部署（Docker Compose / nginx）、健康检查、备份恢复、多实例与已知限制见 **[deploy/README.md](deploy/README.md)**。
+
 ## UI Design
 
 [蓝湖](https://lanhuapp.com/link/#/invite?sid=qx0jnZtS)

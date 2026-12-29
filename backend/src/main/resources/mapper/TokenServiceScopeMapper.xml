@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mcpbridge.modules.access.mapper.TokenServiceScopeMapper">
+
+    <select id="selectServiceIds" resultType="java.lang.Long">
+        SELECT service_id
+        FROM mcp_token_service_scope
+        WHERE tenant_id = #{tenantId}
+          AND token_id = #{tokenId}
+        ORDER BY service_id
+    </select>
+
+    <delete id="deleteByToken">
+        DELETE FROM mcp_token_service_scope
+        WHERE tenant_id = #{tenantId}
+          AND token_id = #{tokenId}
+    </delete>
+
+    <insert id="insertRow">
+        INSERT INTO mcp_token_service_scope (tenant_id, token_id, service_id, created_at)
+        VALUES (#{tenantId}, #{tokenId}, #{serviceId}, #{now})
+    </insert>
+</mapper>

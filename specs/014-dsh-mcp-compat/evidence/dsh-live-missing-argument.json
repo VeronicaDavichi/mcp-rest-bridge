@@ -1,0 +1,57 @@
+{
+  "recorded_at": "2026-12-29T19:49:34.851+08:00",
+  "dsh_version": "0.4.0-rc.1",
+  "client": "DSH desktop session (real @deepseek-ai/dsh-mcp-client, serverName=mcpbridge, 2026-12-29 live run)",
+  "session_id": "session-265f6718-051d-4c71-a8ed-2f855f0e1716",
+  "turn": 8,
+  "step": 2,
+  "tool": "mcp__mcpbridge__dsh_echo",
+  "arguments": {},
+  "dsh_tool_call": {
+    "callId": "call_00_oyROriE8Q4DvkkXKfW1X0244",
+    "name": "mcp__mcpbridge__dsh_echo",
+    "arguments": "{}",
+    "time": "2026-12-29T19:49:34.752+08:00"
+  },
+  "dsh_tool_result": {
+    "toolCallId": "call_00_oyROriE8Q4DvkkXKfW1X0244",
+    "isError": true,
+    "content": [
+      {
+        "type": "text",
+        "text": "Error: 缺少必填参数: message"
+      }
+    ],
+    "error": {
+      "name": "McpToolError",
+      "code": "MCP_TOOL_ERROR"
+    },
+    "time": "2026-12-29T19:49:34.851+08:00"
+  },
+  "backend_audit": {
+    "operation_log_id": 12383390946693120,
+    "source": "MCP",
+    "action": "TOOLS_CALL",
+    "method": "tools/call",
+    "target": "dsh_echo",
+    "result": "FAIL",
+    "detail_json": {
+      "isError": true
+    },
+    "created_at_utc": "2026-12-29T11:49:34.850Z"
+  },
+  "upstream": {
+    "container": "dsh-echo",
+    "observed_before": {
+      "time_local": "2026-12-29T19:49:34+08:00",
+      "log_lines": 36
+    },
+    "observed_after": {
+      "time_local": "2026-12-29T19:49:42+08:00",
+      "log_lines": 36
+    },
+    "new_requests": 0
+  },
+  "raw_protocol_evidence": "raw-missing-argument.json (HTTP 200 normal result, isError=true, resultType=complete)",
+  "note": "No API token/Authorization value is included in this file."
+}

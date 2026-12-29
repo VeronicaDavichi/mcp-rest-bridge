@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mcpbridge.modules.imports.mapper.ImportSessionMapper">
+
+    <insert id="insertSession" databaseId="mysql">
+        INSERT INTO mcp_import_session (
+            id, tenant_id, service_id, status, file_name, file_size, file_sha256,
+            file_path, parsed_json, item_total, warning_count, expires_at,
+            committed_at, created_at, created_by, updated_at, updated_by, version
+        ) VALUES (
+            #{e.id}, #{tenantId}, #{e.serviceId}, #{e.status}, #{e.fileName}, #{e.fileSize},
+            #{e.fileSha256}, #{e.filePath}, #{e.parsedJson}, #{e.itemTotal}, #{e.warningCount},
+            #{e.expiresAt}, #{e.committedAt}, #{e.createdAt}, #{e.createdBy}, #{e.updatedAt},
+            #{e.updatedBy}, #{e.version}
+        )
+    </insert>
+
+    <insert id="insertSession" databaseId="postgresql">
+        INSERT INTO mcp_import_session (
+            id, tenant_id, service_id, status, file_name, file_size, file_sha256,
+            file_path, parsed_json, item_total, warning_count, expires_at,
+            committed_at, created_at, created_by, updated_at, updated_by, version
+        ) VALUES (
+            #{e.id}, #{tenantId}, #{e.serviceId}, #{e.status}, #{e.fileName}, #{e.fileSize},
+            #{e.fileSha256}, #{e.filePath}, CAST(#{e.parsedJson} AS JSONB), #{e.itemTotal},
+            #{e.warningCount}, #{e.expiresAt}, #{e.committedAt}, #{e.createdAt}, #{e.createdBy},
+            #{e.updatedAt}, #{e.updatedBy}, #{e.version}
+        )
+    </insert>
+
+    <update id="markCommitted">
+        UPDATE mcp_import_session
+        SET status = 'COMMITTED',
+            committed_at = #{now},
+            updated_at = #{now},
+            version = version + 1
+        WHERE id = #{id}
+          AND service_id = #{serviceId}
+          AND tenant_id = #{tenantId}
+          AND status = 'PARSED'
+          AND expires_at &gt; #{now}
+    </update>
+
+    <update id="updateCommitResult" databaseId="mysql">
+        UPDATE mcp_import_session
+        SET parsed_json = #{parsedJson}
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+          AND status = 'COMMITTED'
+    </update>
+
+    <update id="updateCommitResult" databaseId="postgresql">
+        UPDATE mcp_import_session
+        SET parsed_json = CAST(#{parsedJson} AS JSONB)
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+          AND status = 'COMMITTED'
+    </update>
+
+    <update id="markCancelled">
+        UPDATE mcp_import_session
+        SET status = 'CANCELLED',
+            updated_at = #{now},
+            version = version + 1
+        WHERE id = #{id}
+          AND service_id = #{serviceId}
+          AND tenant_id = #{tenantId}
+          AND status = 'PARSED'
+    </update>
+</mapper>

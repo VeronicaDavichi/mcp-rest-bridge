@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mcpbridge.infra.AuditLogMapper">
+
+    <insert id="insert" databaseId="mysql">
+        INSERT INTO mcp_operation_log (
+            id, tenant_id, source, action, user_id, user_name, token_id, token_name,
+            target_type, target_id, target_name, service_id, tool_id, resource_id,
+            request_id, method, result, error_code, error_message, duration_ms,
+            client_ip, user_agent, detail_json, created_at
+        ) VALUES (
+            #{id}, #{e.tenantId}, #{e.source}, #{e.action},
+            #{e.userId,jdbcType=BIGINT}, #{e.userName,jdbcType=VARCHAR},
+            #{e.tokenId,jdbcType=BIGINT}, #{e.tokenName,jdbcType=VARCHAR},
+            #{e.targetType,jdbcType=VARCHAR}, #{e.targetId,jdbcType=BIGINT},
+            #{e.targetName,jdbcType=VARCHAR}, #{e.serviceId,jdbcType=BIGINT},
+            #{e.toolId,jdbcType=BIGINT}, #{e.resourceId,jdbcType=BIGINT},
+            #{e.requestId,jdbcType=VARCHAR}, #{e.method,jdbcType=VARCHAR},
+            #{e.result}, #{e.errorCode,jdbcType=VARCHAR}, #{e.errorMessage,jdbcType=VARCHAR},
+            #{e.durationMs,jdbcType=INTEGER}, #{e.clientIp,jdbcType=VARCHAR},
+            #{e.userAgent,jdbcType=VARCHAR}, #{detailJson,jdbcType=VARCHAR}, #{createdAt}
+        )
+    </insert>
+
+    <insert id="insert" databaseId="postgresql">
+        INSERT INTO mcp_operation_log (
+            id, tenant_id, source, action, user_id, user_name, token_id, token_name,
+            target_type, target_id, target_name, service_id, tool_id, resource_id,
+            request_id, method, result, error_code, error_message, duration_ms,
+            client_ip, user_agent, detail_json, created_at
+        ) VALUES (
+            #{id}, #{e.tenantId}, #{e.source}, #{e.action},
+            #{e.userId,jdbcType=BIGINT}, #{e.userName,jdbcType=VARCHAR},
+            #{e.tokenId,jdbcType=BIGINT}, #{e.tokenName,jdbcType=VARCHAR},
+            #{e.targetType,jdbcType=VARCHAR}, #{e.targetId,jdbcType=BIGINT},
+            #{e.targetName,jdbcType=VARCHAR}, #{e.serviceId,jdbcType=BIGINT},
+            #{e.toolId,jdbcType=BIGINT}, #{e.resourceId,jdbcType=BIGINT},
+            #{e.requestId,jdbcType=VARCHAR}, #{e.method,jdbcType=VARCHAR},
+            #{e.result}, #{e.errorCode,jdbcType=VARCHAR}, #{e.errorMessage,jdbcType=VARCHAR},
+            #{e.durationMs,jdbcType=INTEGER}, #{e.clientIp,jdbcType=VARCHAR},
+            #{e.userAgent,jdbcType=VARCHAR}, CAST(#{detailJson,jdbcType=VARCHAR} AS JSONB), #{createdAt}
+        )
+    </insert>
+</mapper>

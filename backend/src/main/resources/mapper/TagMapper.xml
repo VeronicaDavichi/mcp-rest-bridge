@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mcpbridge.modules.tag.mapper.TagMapper">
+
+    <update id="softDeleteById">
+        UPDATE mcp_tag
+        SET deleted_seq = id,
+            updated_at = #{now},
+            updated_by = #{userId},
+            version = version + 1
+        WHERE id = #{id}
+          AND version = #{version}
+          AND deleted_seq = 0
+    </update>
+
+    <update id="softDeleteWithoutVersion">
+        UPDATE mcp_tag
+        SET deleted_seq = id,
+            updated_at = #{now},
+            updated_by = #{userId},
+            version = version + 1
+        WHERE id = #{id}
+          AND deleted_seq = 0
+    </update>
+</mapper>

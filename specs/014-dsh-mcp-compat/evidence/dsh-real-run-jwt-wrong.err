@@ -1,0 +1,13 @@
+dsh: warning: 1 entry did not activate
+mcp-mcpbridge (@deepseek-ai/dsh-mcp-client): Error: mcp-client(mcpbridge): initial connection or tool synchronization failed
+    at Object.apply [as callback] (file:///D:/Programs/DeepSeek%20Harness/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-mcp-client/lib/index.js:2856:67)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Fiber._reload (file:///D:/Programs/DeepSeek%20Harness/resources/app.asar/dsh/node_modules/@deepseek-ai/cordis/lib/index.js:741:41)
+SdkHttpError: Version negotiation failed: the server requires authorization (HTTP 401)
+    at classifyHttpError (file:///D:/Programs/DeepSeek%20Harness/resources/app.asar/dsh/node_modules/@modelcontextprotocol/client/dist/index.mjs:2485:11)
+    at classifyProbeOutcome (file:///D:/Programs/DeepSeek%20Harness/resources/app.asar/dsh/node_modules/@modelcontextprotocol/client/dist/index.mjs:2416:29)
+    at probe (file:///D:/Programs/DeepSeek%20Harness/resources/app.asar/dsh/node_modules/@modelcontextprotocol/client/dist/index.mjs:2815:20)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async negotiateEra (file:///D:/Programs/DeepSeek%20Harness/resources/app.asar/dsh/node_modules/@modelcontextprotocol/client/dist/index.mjs:2846:12)
+    at async Client._connectNegotiated (file:///D:/Programs/DeepSeek%20Harness/resources/app.asar/dsh/node_modules/@modelcontextprotocol/client/dist/index.mjs:3386:38)
+    at async file:///D:/Programs/DeepSeek%20Harness/resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-mcp-client/lib/index.js:303:4

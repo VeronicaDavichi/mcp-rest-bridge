@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mcpbridge.modules.access.mapper.ClientTokenMapper">
+
+    <update id="softDelete">
+        UPDATE mcp_client_token
+        SET deleted_seq = id,
+            status = 'DISABLED',
+            updated_at = #{now},
+            updated_by = #{actorId},
+            version = version + 1
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+          AND deleted_seq = 0
+    </update>
+
+    <update id="updateLastUsed">
+        UPDATE mcp_client_token
+        SET last_used_at = #{now},
+            last_used_ip = #{ip}
+        WHERE id = #{id}
+          AND tenant_id = #{tenantId}
+          AND deleted_seq = 0
+    </update>
+
+    <update id="disableByUser">
+        UPDATE mcp_client_token
+        SET status = 'DISABLED',
+            updated_at = #{now},
+            updated_by = #{actorId},
+            version = version + 1
+        WHERE tenant_id = #{tenantId}
+          AND user_id = #{userId}
+          AND deleted_seq = 0
+    </update>
+</mapper>

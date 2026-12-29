@@ -1,0 +1,83 @@
+{
+  "recorded_at": "2026-12-29T20:02:57+08:00",
+  "test": "disabled api-key with live desktop DSH (jwt mode)",
+  "key": {
+    "name": "dsh-014-disabled",
+    "id": "12383415151497216",
+    "status": "DISABLED",
+    "expires_at": "2027-03-29T11:52:39.836Z",
+    "is_expired_at_check": false
+  },
+  "dsh": {
+    "version": "0.4.0-rc.1",
+    "restarted_at_local": "2026-12-29T20:02:02+08:00",
+    "profile_entry_id": "mcp-mcpbridge",
+    "profile_entry_present": true,
+    "profile_authorization": "literal Bearer token in desktop profile (value not archived)",
+    "profile_token_matches_disabled_key": true,
+    "resource_error": {
+      "time": "2026-12-29T20:02:38.379+08:00",
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Error: mcp-client(mcpbridge): server is disconnected"
+        }
+      ],
+      "error": {
+        "name": "McpToolError",
+        "code": "MCP_SERVER_UNAVAILABLE"
+      }
+    },
+    "fallback_observed": false
+  },
+  "direct_mcp_replay": {
+    "endpoint": "http://127.0.0.1:8080/mcp",
+    "server/discover": {
+      "http_status": 401,
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32001,\"message\":\"Unauthorized\"}}"
+    },
+    "tools/list": {
+      "http_status": 401,
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32001,\"message\":\"Unauthorized\"}}"
+    }
+  },
+  "backend": {
+    "readyz": {
+      "http_status": 200,
+      "body": {
+        "status": "UP",
+        "checks": {
+          "db": "UP",
+          "redis": "UP",
+          "flyway": "UP"
+        }
+      }
+    },
+    "auth_failure_note": "401 rejected in AuthFilter before the tool handler; no TOOLS_CALL audit row expected",
+    "log_scan": {
+      "backend_log_bytes": 942299,
+      "expired_token_hits": 0,
+      "disabled_token_hits": 0,
+      "normal_token_hits": 0,
+      "mcp_1_prefix_hits": 0,
+      "authorization_mentions_case_insensitive": 0,
+      "bearer_mentions_case_insensitive": 0
+    }
+  },
+  "upstream": {
+    "container": "dsh-echo",
+    "access_log_entries": [
+      "127.0.0.1 - - [29/Dec/2026:11:59:18 +0000] \"GET /echo?message=setup-probe HTTP/1.1\" 200 40 \"-\" \"Wget\" \"-\""
+    ],
+    "dsh_attributable_requests": 0,
+    "note": "Only the local 127.0.0.1 Wget setup probe is present; no DSH tool call hit upstream after the disabled-key restart."
+  },
+  "evidence_notes": [
+    "DSH restarted at 20:02:02 with the profile token matching dsh-014-disabled; mcpbridge tools and instructions were not registered.",
+    "After restart, list_mcp_resources returns McpToolError/MCP_SERVER_UNAVAILABLE: server is disconnected.",
+    "Direct HTTP replay with the same disabled key returns HTTP 401 / JSON-RPC -32001 for server/discover and tools/list.",
+    "No dev or legacy fallback was observed; backend is healthy; backend logs contain 0 token/Authorization/Bearer occurrences.",
+    "No credentials are included in this evidence file."
+  ]
+}

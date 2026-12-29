@@ -1,0 +1,123 @@
+## 0. Environment
+$ curl --version
+curl 7.81.0 (x86_64-pc-linux-gnu) libcurl/7.81.0 OpenSSL/3.0.2 zlib/1.2.11 brotli/1.0.9 zstd/1.4.8 libidn2/2.3.2 libpsl/0.21.0 (+libidn2/2.3.2) libssh/0.9.6/openssl/zlib nghttp2/1.43.0 librtmp/2.3 OpenLDAP/2.5.16
+
+## 1. Form 2 (POST /mcp, legacy Streamable HTTP) — initialize × 5 versions
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  requested=2024-11-05 -> HTTP 200 protocolVersion=2025-03-26 effective=2025-03-26 code=None
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  requested=2025-03-26 -> HTTP 200 protocolVersion=2025-03-26 effective=2025-03-26 code=None
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  requested=2025-06-18 -> HTTP 200 protocolVersion=2025-06-18 effective=2025-06-18 code=None
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  requested=2025-11-25 -> HTTP 200 protocolVersion=2025-11-25 effective=2025-06-18 code=None
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  requested=2026-07-28 -> HTTP 200 protocolVersion=2025-03-26 effective=2025-03-26 code=None
+
+## 2. Form 2 — subsequent request MCP-Protocol-Version header × 5 versions (ping)
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2024-11-05 --data-binary <json body>
+  header=2024-11-05 -> HTTP 400 effective=None result=None error={'code': -32602, 'message': 'Unsupported MCP-Protocol-Version: 2024-11-05'}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2025-03-26 --data-binary <json body>
+  header=2025-03-26 -> HTTP 200 effective=2025-03-26 result={} error=None
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2025-06-18 --data-binary <json body>
+  header=2025-06-18 -> HTTP 200 effective=2025-06-18 result={} error=None
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2025-11-25 --data-binary <json body>
+  header=2025-11-25 -> HTTP 200 effective=2025-06-18 result={} error=None
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2026-07-28 --data-binary <json body>
+  header=2026-07-28 -> HTTP 400 effective=None result=None error={'code': -32602, 'message': 'Invalid params: _meta is required'}
+
+## 3. Form 3 (modern 2026-07-28) — server/discover × 5 versions
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2024-11-05 -H Mcp-Method: server/discover --data-binary <json body>
+  requested=2024-11-05 -> HTTP 400 supportedVersions=None resultType=None errorCode=-32022 errorData={'supported': ['2026-07-28']}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2025-03-26 -H Mcp-Method: server/discover --data-binary <json body>
+  requested=2025-03-26 -> HTTP 400 supportedVersions=None resultType=None errorCode=-32022 errorData={'supported': ['2026-07-28']}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2025-06-18 -H Mcp-Method: server/discover --data-binary <json body>
+  requested=2025-06-18 -> HTTP 400 supportedVersions=None resultType=None errorCode=-32022 errorData={'supported': ['2026-07-28']}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2025-11-25 -H Mcp-Method: server/discover --data-binary <json body>
+  requested=2025-11-25 -> HTTP 400 supportedVersions=None resultType=None errorCode=-32022 errorData={'supported': ['2026-07-28']}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2026-07-28 -H Mcp-Method: server/discover --data-binary <json body>
+  requested=2026-07-28 -> HTTP 200 supportedVersions=['2026-07-28'] resultType=complete errorCode=None errorData=None
+
+## 4. Method matrix — form 2 (legacy HTTP 200/202 semantics)
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  ping -> HTTP 200 body={"jsonrpc":"2.0","id":30,"result":{}}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  logging/setLevel -> HTTP 200 body={"jsonrpc":"2.0","id":31,"result":{}}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  resources/list (unknown) -> HTTP 404 body={"jsonrpc":"2.0","id":32,"error":{"code":-32601,"message":"Method not found: resources/list"}}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  server/discover (unknown on form2) -> HTTP 404 body={"jsonrpc":"2.0","id":33,"error":{"code":-32601,"message":"Method not found: server/discover"}}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  notifications/initialized -> HTTP 202 body=
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  notifications/whatever -> HTTP 202 body=
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream --data-binary <json body>
+  notifications/cancelled (no-op id) -> HTTP 202 body=
+
+## 5. Method matrix — form 3 (modern, 2026-07-28)
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2026-07-28 -H Mcp-Method: ping --data-binary <json body>
+  ping -> HTTP 404 body={"jsonrpc":"2.0","id":40,"error":{"code":-32601,"message":"Method not found: ping"}}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2026-07-28 -H Mcp-Method: logging/setLevel --data-binary <json body>
+  logging/setLevel -> HTTP 404 body={"jsonrpc":"2.0","id":40,"error":{"code":-32601,"message":"Method not found: logging/setLevel"}}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2026-07-28 -H Mcp-Method: initialize --data-binary <json body>
+  initialize -> HTTP 404 body={"jsonrpc":"2.0","id":40,"error":{"code":-32601,"message":"Method not found: initialize"}}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2026-07-28 -H Mcp-Method: resources/list --data-binary <json body>
+  resources/list (unknown) -> HTTP 404 body={"jsonrpc":"2.0","id":40,"error":{"code":-32601,"message":"Method not found: resources/list"}}
+$ curl -sS -o /tmp/mx-body -D /tmp/mx-hdr -X POST http://127.0.0.1:8080/mcp -H Content-Type: application/json -H Accept: application/json, text/event-stream -H MCP-Protocol-Version: 2026-07-28 -H Mcp-Method: notifications/whatever --data-binary <json body>
+  notifications/whatever -> HTTP 202 body=
+
+## 6. Form 1 (SSE 2024-11-05) — endpoint event, 5 requested versions, methods
+$ curl -sSN -H 'Accept: text/event-stream' http://127.0.0.1:8080/sse &
+  first SSE data line -> /messages?sessionId=<sessionId>
+  initialize requested=2024-11-05 -> POST /messages HTTP 202 body=
+    SSE message -> id=100 protocolVersion=2024-11-05
+  initialize requested=2025-03-26 -> POST /messages HTTP 202 body=
+    SSE message -> id=101 protocolVersion=2024-11-05
+  initialize requested=2025-06-18 -> POST /messages HTTP 202 body=
+    SSE message -> id=102 protocolVersion=2024-11-05
+  initialize requested=2025-11-25 -> POST /messages HTTP 202 body=
+    SSE message -> id=103 protocolVersion=2024-11-05
+  initialize requested=2026-07-28 -> POST /messages HTTP 202 body=
+    SSE message -> id=104 protocolVersion=2024-11-05
+  ping -> POST /messages HTTP 202 body=
+    SSE message -> id=200 result={}
+  logging/setLevel -> POST /messages HTTP 202 body=
+    SSE message -> id=201 result={}
+  notifications/initialized -> POST /messages HTTP 202 body=
+    SSE message -> <none>
+  notifications/cancelled -> POST /messages HTTP 202 body=
+    SSE message -> <none>
+  tools/list -> POST /messages HTTP 202 body=
+    SSE message -> id=202 result={'tools': []}
+  resources/list (unknown) -> POST /messages HTTP 404 body={"jsonrpc":"2.0","id":null,"error":{"code":-32601,"message":"Method not found: resources/list"}}
+
+### Raw SSE capture (/tmp/mx-sse.txt, first 30 lines)
+event:endpoint
+data:/messages?sessionId=<sessionId>
+
+event:message
+data:{"jsonrpc":"2.0","id":100,"result":{"protocolVersion":"2024-11-05","capabilities":{"logging":{}},"serverInfo":{"name":"mcp-rest-bridge","version":"0.1.0"},"instructions":"MCP REST Bridge. Call the listed tools to invoke configured REST APIs. Tool visibility depends on your API key scope. Tool lists are live; capabilities are fixed after initialize."}}
+
+event:message
+data:{"jsonrpc":"2.0","id":101,"result":{"protocolVersion":"2024-11-05","capabilities":{"logging":{}},"serverInfo":{"name":"mcp-rest-bridge","version":"0.1.0"},"instructions":"MCP REST Bridge. Call the listed tools to invoke configured REST APIs. Tool visibility depends on your API key scope. Tool lists are live; capabilities are fixed after initialize."}}
+
+event:message
+data:{"jsonrpc":"2.0","id":102,"result":{"protocolVersion":"2024-11-05","capabilities":{"logging":{}},"serverInfo":{"name":"mcp-rest-bridge","version":"0.1.0"},"instructions":"MCP REST Bridge. Call the listed tools to invoke configured REST APIs. Tool visibility depends on your API key scope. Tool lists are live; capabilities are fixed after initialize."}}
+
+event:message
+data:{"jsonrpc":"2.0","id":103,"result":{"protocolVersion":"2024-11-05","capabilities":{"logging":{}},"serverInfo":{"name":"mcp-rest-bridge","version":"0.1.0"},"instructions":"MCP REST Bridge. Call the listed tools to invoke configured REST APIs. Tool visibility depends on your API key scope. Tool lists are live; capabilities are fixed after initialize."}}
+
+event:message
+data:{"jsonrpc":"2.0","id":104,"result":{"protocolVersion":"2024-11-05","capabilities":{"logging":{}},"serverInfo":{"name":"mcp-rest-bridge","version":"0.1.0"},"instructions":"MCP REST Bridge. Call the listed tools to invoke configured REST APIs. Tool visibility depends on your API key scope. Tool lists are live; capabilities are fixed after initialize."}}
+
+event:message
+data:{"jsonrpc":"2.0","id":200,"result":{}}
+
+event:message
+data:{"jsonrpc":"2.0","id":201,"result":{}}
+
+event:message
+data:{"jsonrpc":"2.0","id":202,"result":{"tools":[]}}
+
+
+DONE

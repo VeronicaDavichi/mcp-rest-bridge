@@ -1,0 +1,27 @@
+event:endpoint
+data:/messages?sessionId=<sessionId>
+
+event:message
+data:{"jsonrpc":"2.0","id":100,"result":{"protocolVersion":"2024-11-05","capabilities":{"logging":{}},"serverInfo":{"name":"mcp-rest-bridge","version":"0.1.0"},"instructions":"MCP REST Bridge. Call the listed tools to invoke configured REST APIs. Tool visibility depends on your API key scope. Tool lists are live; capabilities are fixed after initialize."}}
+
+event:message
+data:{"jsonrpc":"2.0","id":101,"result":{"protocolVersion":"2024-11-05","capabilities":{"logging":{}},"serverInfo":{"name":"mcp-rest-bridge","version":"0.1.0"},"instructions":"MCP REST Bridge. Call the listed tools to invoke configured REST APIs. Tool visibility depends on your API key scope. Tool lists are live; capabilities are fixed after initialize."}}
+
+event:message
+data:{"jsonrpc":"2.0","id":102,"result":{"protocolVersion":"2024-11-05","capabilities":{"logging":{}},"serverInfo":{"name":"mcp-rest-bridge","version":"0.1.0"},"instructions":"MCP REST Bridge. Call the listed tools to invoke configured REST APIs. Tool visibility depends on your API key scope. Tool lists are live; capabilities are fixed after initialize."}}
+
+event:message
+data:{"jsonrpc":"2.0","id":103,"result":{"protocolVersion":"2024-11-05","capabilities":{"logging":{}},"serverInfo":{"name":"mcp-rest-bridge","version":"0.1.0"},"instructions":"MCP REST Bridge. Call the listed tools to invoke configured REST APIs. Tool visibility depends on your API key scope. Tool lists are live; capabilities are fixed after initialize."}}
+
+event:message
+data:{"jsonrpc":"2.0","id":104,"result":{"protocolVersion":"2024-11-05","capabilities":{"logging":{}},"serverInfo":{"name":"mcp-rest-bridge","version":"0.1.0"},"instructions":"MCP REST Bridge. Call the listed tools to invoke configured REST APIs. Tool visibility depends on your API key scope. Tool lists are live; capabilities are fixed after initialize."}}
+
+event:message
+data:{"jsonrpc":"2.0","id":200,"result":{}}
+
+event:message
+data:{"jsonrpc":"2.0","id":201,"result":{}}
+
+event:message
+data:{"jsonrpc":"2.0","id":202,"result":{"tools":[]}}
+

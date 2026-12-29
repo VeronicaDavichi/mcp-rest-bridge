@@ -1,0 +1,66 @@
+name: Backend CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gates:
+    name: CI gates and bad-sample self-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prove every gate rejects a bad sample
+        run: python backend/scripts/ci-gates.py --self-test
+      - name: Run CI gates
+        run: python backend/scripts/ci-gates.py
+
+  test:
+    name: Test (${{ matrix.MCP_TEST_DB }})
+    needs: gates
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        MCP_TEST_DB: [mysql, postgresql]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run Maven verify (Testcontainers)
+        working-directory: backend
+        env:
+          MCP_TEST_DB: ${{ matrix.MCP_TEST_DB }}
+        run: mvn -B -ntp verify
+      - name: Upload surefire reports (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-${{ matrix.MCP_TEST_DB }}
+          path: |
+            backend/target/surefire-reports/
+            backend/target/failsafe-reports/
+          if-no-files-found: ignore
+      - name: Upload Maven log (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maven-log-${{ matrix.MCP_TEST_DB }}
+          path: backend/target/*.log
+          if-no-files-found: ignore

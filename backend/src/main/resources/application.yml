@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: mcp-rest-bridge
+  servlet:
+    multipart:
+      # Container ceiling is the maximum allowed by import.max_file_mb (100);
+      # ImportService enforces the tenant's effective limit (default 10MB).
+      max-file-size: 100MB
+      max-request-size: 102MB
+  mvc:
+    throw-exception-if-no-handler-found: true
+  web:
+    resources:
+      add-mappings: false
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+logging:
+  level:
+    # 012 O10: MCP_LOG_LEVEL (INFO/WARN/ERROR, validated by EnvProperties) drives the root logger.
+    root: ${MCP_LOG_LEVEL:INFO}
