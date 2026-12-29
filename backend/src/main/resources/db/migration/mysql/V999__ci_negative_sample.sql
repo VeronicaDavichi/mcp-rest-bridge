@@ -1,0 +1,1 @@
+-- Intentional negative sample for 012 T-O7: unpaired migration must fail CI gate.
