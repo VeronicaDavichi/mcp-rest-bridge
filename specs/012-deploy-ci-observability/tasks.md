@@ -34,8 +34,8 @@
 - [x] **T-O6** `backend/scripts/ci-gates.py`（成对迁移、方言禁词、DDL 禁项、TaskDecorator/@TableLogic、sh CR、硬编码密钥、check_spec）+ 自测违规样本
   - Test: 每类违规样本 exit 1；正常 exit 0；误报 0
   - Refs: REQ-O3
-- [ ] **T-O7** `.github/workflows/backend-ci.yml`（Java 25 + matrix MCP_TEST_DB=mysql/postgresql + gates + verify + 报告）
-  - 现状（Round 12）：工作流已写、YAML 校验通过；gates/`--self-test`/双库 `mvn verify` 本地等价命令全绿；**GitHub 真实运行与“违规 PR 红”未验证**（不 commit/push，无法触发）。
+- [x] **T-O7** `.github/workflows/backend-ci.yml`（Java 25 + matrix MCP_TEST_DB=mysql/postgresql + gates + verify + 报告）
+  - 已完成（Round 19，2026-12-29）：分支 `feat/012-deploy-ci-observability` → PR #1（commit `4a729b5`）真机全绿：PR run [52520871428](https://github.com/VeronicaDavichi/mcp-rest-bridge/actions/runs/52520871428) 与 push run [52520864693](https://github.com/VeronicaDavichi/mcp-rest-bridge/actions/runs/52520864693) 的 gates + mysql + postgresql 全 success。首轮 PR run `52519719719` 暴露 `ApplicationSmokeTest` 顺序依赖 flake（共享 `mcp_tag` 被前序测试清空），已由 `4a729b5` 修复并复跑绿。故意违规 PR #2（仅增不成对 MySQL `V999` 迁移）push run [52519822611](https://github.com/VeronicaDavichi/mcp-rest-bridge/actions/runs/52519822611) 与 PR run [52519902225](https://github.com/VeronicaDavichi/mcp-rest-bridge/actions/runs/52519902225) 均 gates failure、matrix skipped；随后关闭 PR 并删除分支。证据：[evidence/github-actions-ci.md](./evidence/github-actions-ci.md)。
   - Test: CI 绿；故意违规的 PR 红（分支验证）；双库全绿
   - Refs: REQ-O3
 
@@ -52,12 +52,12 @@
 
 ## Verification Checklist
 
-- [ ] 所有 tasks 完成；REQ-O1~REQ-O4 通过；compose 实跑/nginx D9/health/CI/双库全绿
+- [x] 所有 tasks 完成；REQ-O1~REQ-O4 通过；compose 实跑/nginx D9/health/CI/双库全绿
 - [x] 无假通过；`./harness/verify-spec.sh` exit 0
 
-## Round 12/13 进度（T-O7 待环境；spec 仍 in-progress）
+## Round 12/13/19 进度（spec 已完成）
 
 - 已完成并实测：**T-O1~T-O3**（Docker 镜像构建、合并 compose 启动/中间件 healthy/卷持久/重启；nginx D9 正反例 + SSE 首事件 + artifacts/api/static/admin MCP；prod+jwt 启动）、**T-O4/T-O5**（health、日志/根级别/启动摘要）、**T-O6**（ci-gates + 自测样本；主干 exit 0）。
 - Round 13：**T-O8**（双实例/广播/粘性）、**T-O9**（MySQL 恢复演练 + gitattributes + 手册）已完成并实测。
-- 仅剩：**T-O7**（workflow + YAML/本地等价验证完成；GitHub Actions 真实运行/违规 PR 红未验证——需 commit/push 远端）。
-- 全量双库 `mvn verify`：**210 tests / 68 suites / 0 errors / 0 failures**（见 `implementation.md`）。
+- Round 19：**T-O7** 已在 GitHub Actions 真机完成（PR #1 双库全绿、违规 PR #2 gates 红灯；flake 修复见 `implementation.md` §Round 19），本地 `ci-gates --self-test`、`ci-gates`、`verify-spec` 全过。
+- 全量双库 `mvn verify`：**235 tests / 78 suites / 0 errors / 0 failures**（GitHub Actions matrix 实跑；本地报告同）。

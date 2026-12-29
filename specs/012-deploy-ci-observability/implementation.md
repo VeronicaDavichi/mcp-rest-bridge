@@ -2,7 +2,7 @@
 
 > [README](./README.md) · [design.md](./design.md) · [requirements.md](./requirements.md) · [tasks.md](./tasks.md)
 >
-> **状态：in-progress（仅 T-O7 待环境验证）**。T-O1~T-O6、T-O8、T-O9 已实现并实测（Round 12：镜像/compose/nginx D9/health/日志/ci-gates/手册/gitattributes；Round 13：双实例+配置广播+形一粘性、MySQL 备份恢复演练）。**T-O7 的 GitHub Actions 真实运行/违规 PR 红未验证**（工作流、YAML 校验、本地等价 gates + 双库 `mvn verify` 均通过；本会话不 commit/push）。
+> **状态：complete（Round 19，2026-12-29）**。T-O1~T-O6、T-O8、T-O9 已实现并实测（Round 12：镜像/compose/nginx D9/health/日志/ci-gates/手册/gitattributes；Round 13：双实例+配置广播+形一粘性、MySQL 备份恢复演练）；T-O7 已于 Round 19 在 GitHub Actions 真机完成（PR #1 双库全绿、违规 PR #2 gates 红灯，见下）。
 
 ## 0. 文档摘要
 
@@ -61,9 +61,18 @@
 - `python backend/scripts/ci-gates.py --self-test` 与 `python backend/scripts/ci-gates.py` 均通过（Windows 与 WSL 两平台）；`check_spec.py`、`verify-spec.sh`、断链检查通过。Round 14 修复 `--self-test` 在 Windows 上合成 `harness/clean.sh` 被文本模式写成 CRLF 的误报（改 `write_bytes` 保证 clean 基线 LF）。
 - Compose/D9/健康/持久化/prod 启动、双实例/广播/粘性、MySQL 恢复演练见上；Docker 测试后已清理容器/卷与 `deploy/.env`。
 
-## 未完成（下一轮）
+## Round 19 真机 CI（2026-12-29 20:22–20:35 +08）
 
-- **T-O7 的 GitHub Actions 实际运行**：需要 commit/push 到远端并观察 CI 绿、故意违规 PR 红；本会话受“不 commit”约束未执行。本地 gates、自测、双库 `mvn verify`、YAML 校验均已通过；GitHub 工作流需在有远端权限的环境完成最终确认。
+- 分支 `feat/012-deploy-ci-observability` 已推送；PR [#1](https://github.com/VeronicaDavichi/mcp-rest-bridge/pull/1)（OPEN，`mergeStateStatus=CLEAN`，本次未自行合并）；`Backend CI` workflow 激活（id `472934272`）。
+- 初始提交 `c970373`：push run [52519700725](https://github.com/VeronicaDavichi/mcp-rest-bridge/actions/runs/52519700725) 双库绿；PR run [52519719719](https://github.com/VeronicaDavichi/mcp-rest-bridge/actions/runs/52519719719) 的 mysql job 失败于 `ApplicationSmokeTest.fullContextBootsWithSeededSchemaAndAllFoundationBeans:47`（`expected: 3 but was: 0`）。根因：该断言依赖共享库 `mcp_tag` 的种子行，而多个集成测试的 `@BeforeEach` 会 `DELETE FROM mcp_tag`；Surefire 类顺序变化导致 smoke 落在清空之后。
+- 修复提交 `4a729b5`：删除 `ApplicationSmokeTest` 中重复且受共享状态污染的 tag 断言；种子标签内容已由 `SchemaMigrationContractTest` 在独立干净数据库严格断言。修复后 PR run [52520871428](https://github.com/VeronicaDavichi/mcp-rest-bridge/actions/runs/52520871428) 与 push run [52520864693](https://github.com/VeronicaDavichi/mcp-rest-bridge/actions/runs/52520864693) 均全绿（gates + mysql + postgresql）。
+- 故意违规 PR [#2](https://github.com/VeronicaDavichi/mcp-rest-bridge/pull/2)（已关闭并删除 `test/012-ci-negative` 分支）：仅新增 mysql-only `V999__ci_negative_sample.sql`；push run [52519822611](https://github.com/VeronicaDavichi/mcp-rest-bridge/actions/runs/52519822611) 与 PR run [52519902225](https://github.com/VeronicaDavichi/mcp-rest-bridge/actions/runs/52519902225) 均在 gates job 失败（`sql-migration-pairing`），测试 matrix 被跳过。
+- 本地：`ci-gates.py --self-test` 与 `ci-gates.py` 通过；`check_spec.py` 15/15；`verify-spec.sh` exit 0；`.gitattributes` 已提交。提交前把 014 遗留的 ignored `deploy/.env` 移到 `backend/target/deploy.env.local-backup`；CI clean checkout 无 `.env`，提交物不含 `.env`。
+- 证据：[evidence/github-actions-ci.md](./evidence/github-actions-ci.md)。
+
+## 未完成 / 后续
+
+- 无未完成验收项；T-O7 已于 Round 19 完成。PR #1 仍为 OPEN，待人工评审/合并。
 
 ## 边界与说明
 
@@ -73,4 +82,4 @@
 - Compose 测试用 ignored 的 `deploy/.env` 临时覆盖端口（18080/18081）与 dev 鉴权；`.env.example` 默认仍是 prod+jwt、80/8080。提交物不含 `.env`。
 - Round 13 双实例/恢复演练复用 ignored `.env`（dev 鉴权）并手工起容器（18081/18082）；nginx 粘性/反例在 18083/18084；均非提交物，测试后已清理。
 - PostgreSQL 备份/恢复与 WAL 归档仅写入 `deploy/README.md` 命令；演练在 MySQL 路径完成。
-- `harness/verify-e2e.sh`/`verify-visual.sh` 保持 exit 2；Apifox 真机仍归 015；DSH 真机归 014（Round 14 已在隔离 profile 验证，见 [014 implementation](../014-dsh-mcp-compat/implementation.md)；未改用户桌面 profile）。
+- `harness/verify-e2e.sh`/`verify-visual.sh` 保持 exit 2；Apifox 真机仍归 015；DSH 真机归 014（见 [014 implementation](../014-dsh-mcp-compat/implementation.md)）。

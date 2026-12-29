@@ -64,5 +64,5 @@
 
 ## Success Criteria
 
-- [ ] REQ-O1~REQ-O4 通过；compose 实跑、nginx 反代实测（D9）、health、CI 卡口（含违规样本）、双库 matrix 全绿
-- [ ] `.gitattributes` 提交；`./harness/verify-spec.sh` exit 0
+- [x] REQ-O1~REQ-O4 通过；compose 实跑、nginx 反代实测（D9）、health、CI 卡口（含违规样本）、双库 matrix 全绿（Round 19：PR #1 run `52520871428` 绿；违规 PR #2 run `52519902225` 红）
+- [x] `.gitattributes` 提交；`./harness/verify-spec.sh` exit 0
