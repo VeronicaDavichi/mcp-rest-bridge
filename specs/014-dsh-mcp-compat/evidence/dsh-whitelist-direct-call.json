@@ -1,0 +1,2 @@
+HTTP 403
+{"jsonrpc":"2.0","id":900,"error":{"code":-32003,"message":"Forbidden: tool is not in this api-key scope"}}

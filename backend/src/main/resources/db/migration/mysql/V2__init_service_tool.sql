@@ -1,0 +1,122 @@
+CREATE TABLE mcp_service (
+    id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL,
+    name VARCHAR(100) COLLATE utf8mb4_0900_bin NOT NULL,
+    name_norm VARCHAR(100) COLLATE utf8mb4_0900_bin NOT NULL,
+    short_name VARCHAR(8) COLLATE utf8mb4_0900_bin NOT NULL,
+    url_prefix VARCHAR(500) COLLATE utf8mb4_0900_bin NOT NULL,
+    description VARCHAR(500) COLLATE utf8mb4_0900_bin NULL,
+    enabled TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME(3) NOT NULL,
+    created_by BIGINT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    updated_by BIGINT NULL,
+    version INT NOT NULL DEFAULT 0,
+    deleted_seq BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_service_name (tenant_id, name_norm, deleted_seq),
+    KEY idx_service_enabled_updated (tenant_id, enabled, updated_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+
+CREATE TABLE mcp_service_auth_param (
+    id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL,
+    service_id BIGINT NOT NULL,
+    location VARCHAR(20) COLLATE utf8mb4_0900_bin NOT NULL,
+    origin_name VARCHAR(100) COLLATE utf8mb4_0900_bin NOT NULL,
+    mcp_name VARCHAR(100) COLLATE utf8mb4_0900_bin NOT NULL,
+    description VARCHAR(500) COLLATE utf8mb4_0900_bin NULL,
+    relation VARCHAR(3) COLLATE utf8mb4_0900_bin NOT NULL DEFAULT 'AND',
+    seq INT NOT NULL,
+    value VARCHAR(1000) COLLATE utf8mb4_0900_bin NULL,
+    required TINYINT(1) NOT NULL DEFAULT 1,
+    non_empty TINYINT(1) NOT NULL DEFAULT 0,
+    overridable TINYINT(1) NOT NULL DEFAULT 1,
+    is_sensitive TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME(3) NOT NULL,
+    created_by BIGINT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    updated_by BIGINT NULL,
+    version INT NOT NULL DEFAULT 0,
+    deleted_seq BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_auth_service_mcpname (tenant_id, service_id, mcp_name, deleted_seq),
+    KEY idx_auth_service (tenant_id, service_id, seq),
+    KEY idx_auth_location (tenant_id, location)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+
+CREATE TABLE mcp_tag (
+    id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL,
+    name VARCHAR(50) COLLATE utf8mb4_0900_bin NOT NULL,
+    name_norm VARCHAR(50) COLLATE utf8mb4_0900_bin NOT NULL,
+    color VARCHAR(20) COLLATE utf8mb4_0900_bin NULL,
+    created_at DATETIME(3) NOT NULL,
+    created_by BIGINT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    updated_by BIGINT NULL,
+    version INT NOT NULL DEFAULT 0,
+    deleted_seq BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_tag_name (tenant_id, name_norm, deleted_seq)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+
+CREATE TABLE mcp_service_tag (
+    tenant_id BIGINT NOT NULL,
+    service_id BIGINT NOT NULL,
+    tag_id BIGINT NOT NULL,
+    created_at DATETIME(3) NOT NULL,
+    PRIMARY KEY (tenant_id, service_id, tag_id),
+    KEY idx_st_tag (tenant_id, tag_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+
+CREATE TABLE mcp_tool (
+    id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL,
+    service_id BIGINT NOT NULL,
+    name VARCHAR(100) COLLATE utf8mb4_0900_bin NOT NULL,
+    name_norm VARCHAR(100) COLLATE utf8mb4_0900_bin NOT NULL,
+    description VARCHAR(1000) COLLATE utf8mb4_0900_bin NULL,
+    http_method VARCHAR(10) COLLATE utf8mb4_0900_bin NOT NULL,
+    origin_path VARCHAR(1000) COLLATE utf8mb4_0900_bin NOT NULL,
+    mcp_path VARCHAR(1000) COLLATE utf8mb4_0900_bin NULL,
+    enabled TINYINT(1) NOT NULL DEFAULT 1,
+    request_json JSON NULL,
+    response_json JSON NULL,
+    param_count INT NOT NULL DEFAULT 0,
+    created_at DATETIME(3) NOT NULL,
+    created_by BIGINT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    updated_by BIGINT NULL,
+    version INT NOT NULL DEFAULT 0,
+    deleted_seq BIGINT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_tool_name (tenant_id, name_norm, deleted_seq),
+    KEY idx_tool_service (tenant_id, service_id, deleted_seq),
+    KEY idx_tool_enabled (tenant_id, enabled, deleted_seq),
+    KEY idx_tool_method (tenant_id, http_method)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;
+
+CREATE TABLE mcp_import_session (
+    id BIGINT NOT NULL,
+    tenant_id BIGINT NOT NULL,
+    service_id BIGINT NOT NULL,
+    status VARCHAR(20) COLLATE utf8mb4_0900_bin NOT NULL,
+    file_name VARCHAR(255) COLLATE utf8mb4_0900_bin NOT NULL,
+    file_size BIGINT NOT NULL,
+    file_sha256 CHAR(64) COLLATE utf8mb4_0900_bin NULL,
+    file_path VARCHAR(500) COLLATE utf8mb4_0900_bin NOT NULL,
+    parsed_json JSON NULL,
+    item_total INT NOT NULL DEFAULT 0,
+    warning_count INT NOT NULL DEFAULT 0,
+    expires_at DATETIME(3) NOT NULL,
+    committed_at DATETIME(3) NULL,
+    created_at DATETIME(3) NOT NULL,
+    created_by BIGINT NULL,
+    updated_at DATETIME(3) NOT NULL,
+    updated_by BIGINT NULL,
+    version INT NOT NULL DEFAULT 0,
+    PRIMARY KEY (id),
+    KEY idx_import_service_status (tenant_id, service_id, status),
+    KEY idx_import_expire (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_bin;

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mcpbridge.modules.change.mapper.ChangeRequestMapper">
+
+    <insert id="insertRequest" databaseId="mysql">
+        INSERT INTO mcp_change_request (
+            id, tenant_id, target_type, action, target_id, target_name_norm, parent_service_id,
+            base_version, draft_json, status, dedup_key, requester_user_id, requester_name,
+            created_at, created_by, updated_at, updated_by, version
+        ) VALUES (
+            #{e.id}, #{e.tenantId}, #{e.targetType}, #{e.action},
+            #{e.targetId,jdbcType=BIGINT}, #{e.targetNameNorm,jdbcType=VARCHAR},
+            #{e.parentServiceId,jdbcType=BIGINT}, #{e.baseVersion,jdbcType=INTEGER},
+            #{draftJson}, #{e.status}, #{e.dedupKey}, #{e.requesterUserId}, #{e.requesterName},
+            #{e.createdAt}, #{e.createdBy,jdbcType=BIGINT}, #{e.updatedAt}, #{e.updatedBy,jdbcType=BIGINT},
+            #{e.version}
+        )
+    </insert>
+
+    <insert id="insertRequest" databaseId="postgresql">
+        INSERT INTO mcp_change_request (
+            id, tenant_id, target_type, action, target_id, target_name_norm, parent_service_id,
+            base_version, draft_json, status, dedup_key, requester_user_id, requester_name,
+            created_at, created_by, updated_at, updated_by, version
+        ) VALUES (
+            #{e.id}, #{e.tenantId}, #{e.targetType}, #{e.action},
+            #{e.targetId,jdbcType=BIGINT}, #{e.targetNameNorm,jdbcType=VARCHAR},
+            #{e.parentServiceId,jdbcType=BIGINT}, #{e.baseVersion,jdbcType=INTEGER},
+            CAST(#{draftJson} AS JSONB), #{e.status}, #{e.dedupKey}, #{e.requesterUserId}, #{e.requesterName},
+            #{e.createdAt}, #{e.createdBy,jdbcType=BIGINT}, #{e.updatedAt}, #{e.updatedBy,jdbcType=BIGINT},
+            #{e.version}
+        )
+    </insert>
+
+    <update id="casApprove">
+        UPDATE mcp_change_request
+        SET status = 'APPROVED',
+            reviewer_user_id = #{reviewerId},
+            reviewed_at = #{reviewedAt},
+            review_comment = #{comment,jdbcType=VARCHAR},
+            applied_at = #{appliedAt},
+            applied_object_id = NULL,
+            dedup_key = #{dedupKey},
+            updated_at = #{updatedAt},
+            updated_by = #{updatedBy},
+            version = version + 1
+        WHERE id = #{id} AND tenant_id = #{tenantId} AND status = 'PENDING'
+    </update>
+
+    <update id="casReject">
+        UPDATE mcp_change_request
+        SET status = 'REJECTED',
+            reviewer_user_id = #{reviewerId},
+            reviewed_at = #{reviewedAt},
+            review_comment = #{comment,jdbcType=VARCHAR},
+            dedup_key = #{dedupKey},
+            updated_at = #{updatedAt},
+            updated_by = #{updatedBy},
+            version = version + 1
+        WHERE id = #{id} AND tenant_id = #{tenantId} AND status = 'PENDING'
+    </update>
+
+    <update id="casWithdraw">
+        UPDATE mcp_change_request
+        SET status = 'WITHDRAWN',
+            dedup_key = #{dedupKey},
+            updated_at = #{updatedAt},
+            updated_by = #{updatedBy},
+            version = version + 1
+        WHERE id = #{id} AND tenant_id = #{tenantId} AND status = 'PENDING'
+    </update>
+</mapper>

@@ -82,6 +82,8 @@ services:
     restart: unless-stopped
     environment:
       TZ: ${TZ}
+      # Needed by the healthcheck below (redis-cli reads it inside the container).
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
     command:
       - redis-server
       - --requirepass

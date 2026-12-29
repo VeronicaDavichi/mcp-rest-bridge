@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mcpbridge.modules.service.mapper.ServiceAuthParamMapper">
+
+    <update id="softDeleteById">
+        UPDATE mcp_service_auth_param
+        SET deleted_seq = id,
+            updated_at = #{now},
+            updated_by = #{userId},
+            version = version + 1
+        WHERE id = #{id}
+          AND deleted_seq = 0
+    </update>
+
+    <update id="softDeleteByServiceId">
+        UPDATE mcp_service_auth_param
+        SET deleted_seq = id,
+            updated_at = #{now},
+            updated_by = #{userId},
+            version = version + 1
+        WHERE service_id = #{serviceId}
+          AND deleted_seq = 0
+    </update>
+</mapper>

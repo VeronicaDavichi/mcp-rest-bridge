@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mcpbridge.modules.tool.mapper.ToolMapper">
+
+    <insert id="insertTool" databaseId="mysql">
+        INSERT INTO mcp_tool (
+            id, tenant_id, service_id, name, name_norm, description, http_method,
+            origin_path, mcp_path, enabled, request_json, response_json, param_count,
+            created_at, created_by, updated_at, updated_by, version, deleted_seq
+        ) VALUES (
+            #{e.id}, #{tenantId}, #{e.serviceId}, #{e.name}, #{e.nameNorm}, #{e.description},
+            #{e.httpMethod}, #{e.originPath}, #{e.mcpPath}, #{e.enabled}, #{e.requestJson},
+            #{e.responseJson}, #{e.paramCount}, #{e.createdAt}, #{e.createdBy}, #{e.updatedAt},
+            #{e.updatedBy}, #{e.version}, #{e.deletedSeq}
+        )
+    </insert>
+
+    <insert id="insertTool" databaseId="postgresql">
+        INSERT INTO mcp_tool (
+            id, tenant_id, service_id, name, name_norm, description, http_method,
+            origin_path, mcp_path, enabled, request_json, response_json, param_count,
+            created_at, created_by, updated_at, updated_by, version, deleted_seq
+        ) VALUES (
+            #{e.id}, #{tenantId}, #{e.serviceId}, #{e.name}, #{e.nameNorm}, #{e.description},
+            #{e.httpMethod}, #{e.originPath}, #{e.mcpPath}, #{e.enabled},
+            CAST(#{e.requestJson} AS JSONB), CAST(#{e.responseJson} AS JSONB), #{e.paramCount},
+            #{e.createdAt}, #{e.createdBy}, #{e.updatedAt}, #{e.updatedBy}, #{e.version}, #{e.deletedSeq}
+        )
+    </insert>
+
+    <update id="updateTool" databaseId="mysql">
+        UPDATE mcp_tool
+        SET service_id = #{e.serviceId},
+            name = #{e.name},
+            name_norm = #{e.nameNorm},
+            description = #{e.description},
+            http_method = #{e.httpMethod},
+            origin_path = #{e.originPath},
+            mcp_path = #{e.mcpPath},
+            request_json = #{e.requestJson},
+            response_json = #{e.responseJson},
+            param_count = #{e.paramCount},
+            updated_at = #{e.updatedAt},
+            updated_by = #{e.updatedBy},
+            version = version + 1
+        WHERE id = #{e.id}
+          AND version = #{e.version}
+          AND deleted_seq = 0
+          AND tenant_id = #{tenantId}
+    </update>
+
+    <update id="updateTool" databaseId="postgresql">
+        UPDATE mcp_tool
+        SET service_id = #{e.serviceId},
+            name = #{e.name},
+            name_norm = #{e.nameNorm},
+            description = #{e.description},
+            http_method = #{e.httpMethod},
+            origin_path = #{e.originPath},
+            mcp_path = #{e.mcpPath},
+            request_json = CAST(#{e.requestJson} AS JSONB),
+            response_json = CAST(#{e.responseJson} AS JSONB),
+            param_count = #{e.paramCount},
+            updated_at = #{e.updatedAt},
+            updated_by = #{e.updatedBy},
+            version = version + 1
+        WHERE id = #{e.id}
+          AND version = #{e.version}
+          AND deleted_seq = 0
+          AND tenant_id = #{tenantId}
+    </update>
+
+    <update id="updateEnabledIfChanged">
+        UPDATE mcp_tool
+        SET enabled = #{enabled},
+            version = version + 1,
+            updated_at = #{now},
+            updated_by = #{userId}
+        WHERE id = #{id}
+          AND deleted_seq = 0
+          AND enabled &lt;&gt; #{enabled}
+    </update>
+
+    <update id="softDeleteById">
+        UPDATE mcp_tool
+        SET deleted_seq = id,
+            updated_at = #{now},
+            updated_by = #{userId},
+            version = version + 1
+        WHERE id = #{id}
+          AND version = #{version}
+          AND deleted_seq = 0
+    </update>
+</mapper>

@@ -1,0 +1,102 @@
+{
+  "recorded_at": "2026-12-29T20:00:24+08:00",
+  "test": "expired api-key with live desktop DSH (jwt mode)",
+  "key": {
+    "name": "dsh-014-expired",
+    "id": "12383415161982976",
+    "status": "ACTIVE",
+    "expires_at": "2026-12-29T11:53:09Z",
+    "is_expired_at_check": true
+  },
+  "dsh": {
+    "version": "0.4.0-rc.1",
+    "restarted_at_local": "2026-12-29T19:54:52+08:00",
+    "profile_entry_id": "mcp-mcpbridge",
+    "profile_entry_present": true,
+    "profile_authorization": "literal Bearer token in desktop profile (value not archived)",
+    "profile_token_matches_expired_key": true,
+    "plugin_entry": {
+      "enabled": true,
+      "fiberPhase": "active"
+    },
+    "system_notice": {
+      "time": "2026-12-29T19:55:08.965+08:00",
+      "text": "The earlier instructions supplied by MCP server \"mcpbridge\" no longer apply."
+    },
+    "tool_removals_observed": [
+      "mcp__mcpbridge__dsh_echo",
+      "mcp__mcpbridge__dsh_or"
+    ],
+    "resource_error": {
+      "time": "2026-12-29T19:55:21.831+08:00",
+      "isError": true,
+      "content": [
+        {
+          "type": "text",
+          "text": "Error: mcp-client(mcpbridge): server is disconnected"
+        }
+      ],
+      "error": {
+        "name": "McpToolError",
+        "code": "MCP_SERVER_UNAVAILABLE"
+      }
+    },
+    "resource_error_recheck_at": "2026-12-29T20:00:24+08:00",
+    "fallback_observed": false
+  },
+  "direct_mcp_replay": {
+    "endpoint": "http://127.0.0.1:8080/mcp",
+    "server/discover": {
+      "http_status": 401,
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32001,\"message\":\"Unauthorized\"}}"
+    },
+    "tools/list": {
+      "http_status": 401,
+      "body": "{\"jsonrpc\":\"2.0\",\"id\":null,\"error\":{\"code\":-32001,\"message\":\"Unauthorized\"}}"
+    }
+  },
+  "backend": {
+    "readyz": {
+      "http_status": 200,
+      "body": {
+        "status": "UP",
+        "checks": {
+          "db": "UP",
+          "redis": "UP",
+          "flyway": "UP"
+        }
+      }
+    },
+    "auth_failure_note": "401 rejected in AuthFilter before the tool handler; no TOOLS_CALL audit row expected",
+    "log_scan": {
+      "backend_log_bytes": 939515,
+      "expired_token_hits": 0,
+      "disabled_token_hits": 0,
+      "normal_token_hits": 0,
+      "mcp_1_prefix_hits": 0,
+      "authorization_mentions_case_insensitive": 0,
+      "bearer_mentions_case_insensitive": 0
+    }
+  },
+  "upstream": {
+    "container": "dsh-echo",
+    "snapshot_1955_access_log": [
+      "GET /echo?message=probe 200 (Wget lab probe, 11:47:21Z)",
+      "GET /echo?message=dsh-live-smoke 200 (valid-key DSH smoke, 11:47:33Z)"
+    ],
+    "snapshot_1955_last_access_utc": "2026-12-29T11:47:33Z",
+    "recreated_after_docker_restart_with_embedded_config_at_local": "2026-12-29T19:59:18+08:00",
+    "access_log_after_recreate": [
+      "127.0.0.1 - - [29/Dec/2026:11:59:18 +0000] \"GET /echo?message=setup-probe HTTP/1.1\" 200 40 \"-\" \"Wget\" \"-\""
+    ],
+    "dsh_attributable_requests": 0,
+    "note": "After recreating dsh-echo, its only access log entry is the local 127.0.0.1 Wget setup probe; no DSH tool call hit upstream."
+  },
+  "evidence_notes": [
+    "DSH removed both mcpbridge tool definitions and appended a notice that earlier instructions no longer apply after the expired-key reconnect failure.",
+    "The desktop profile carried the same literal Bearer token as dsh-014-expired during this run (compared without printing the token).",
+    "Direct HTTP replay with that expired key returns HTTP 401 / JSON-RPC -32001 for server/discover and tools/list.",
+    "DSH itself stayed running (plugin entry active, failOnStartupError=false); mcpbridge is disconnected and no fallback to dev/legacy was observed.",
+    "No credentials are included in this evidence file."
+  ]
+}

@@ -1,0 +1,6 @@
+DSH Desktop FileVersion: 0.4.0-rc.1
+DSH CLI (`dsh --version`, resources/runtime/cli/bin/dsh.cmd): 0.4.0-rc.1
+@deepseek-ai/dsh-mcp-client: 0.4.0-rc.1 (app.asar/dsh/node_modules/@deepseek-ai/dsh-mcp-client/package.json)
+@modelcontextprotocol/client: 2.2.0 (app.asar/dsh/node_modules/@modelcontextprotocol/client/package.json)
+Backend: mcp-rest-bridge 0.1.0-SNAPSHOT (working tree; git HEAD 3c8bc7f + uncommitted implementation)
+Verified at: 2026-12-29 03:20-03:30 Asia/Shanghai (UTC 2026-12-28 19:20-19:30)

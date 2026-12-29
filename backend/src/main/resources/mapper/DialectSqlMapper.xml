@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mcpbridge.infra.DialectSqlMapper">
+
+    <resultMap id="trafficBucketRow" type="com.mcpbridge.infra.TrafficBucketRow">
+        <result property="bucketStart" column="bucket_start"/>
+        <result property="calls" column="calls"/>
+        <result property="failures" column="failures"/>
+        <result property="avgDurationMs" column="avg_duration_ms"/>
+    </resultMap>
+
+    <insert id="insertServiceTagIgnore" databaseId="mysql">
+        INSERT IGNORE INTO mcp_service_tag (tenant_id, service_id, tag_id, created_at)
+        VALUES (#{tenantId}, #{serviceId}, #{tagId}, #{createdAt})
+    </insert>
+
+    <insert id="insertServiceTagIgnore" databaseId="postgresql">
+        INSERT INTO mcp_service_tag (tenant_id, service_id, tag_id, created_at)
+        VALUES (#{tenantId}, #{serviceId}, #{tagId}, #{createdAt})
+        ON CONFLICT (tenant_id, service_id, tag_id) DO NOTHING
+    </insert>
+
+    <insert id="upsertConfig" databaseId="mysql">
+        INSERT INTO mcp_config (
+            id, scope, tenant_id, config_key, value, value_type,
+            created_at, created_by, updated_at, updated_by, version
+        ) VALUES (
+            #{id}, #{scope}, #{tenantId}, #{configKey}, #{value}, #{valueType},
+            #{createdAt}, #{createdBy}, #{updatedAt}, #{updatedBy}, 0
+        )
+        ON DUPLICATE KEY UPDATE
+            value = VALUES(value),
+            value_type = VALUES(value_type),
+            updated_at = VALUES(updated_at),
+            updated_by = VALUES(updated_by),
+            version = version + 1
+    </insert>
+
+    <insert id="upsertConfig" databaseId="postgresql">
+        INSERT INTO mcp_config (
+            id, scope, tenant_id, config_key, value, value_type,
+            created_at, created_by, updated_at, updated_by, version
+        ) VALUES (
+            #{id}, #{scope}, #{tenantId}, #{configKey}, #{value}, #{valueType},
+            #{createdAt}, #{createdBy}, #{updatedAt}, #{updatedBy}, 0
+        )
+        ON CONFLICT (scope, tenant_id, config_key) DO UPDATE SET
+            value = EXCLUDED.value,
+            value_type = EXCLUDED.value_type,
+            updated_at = EXCLUDED.updated_at,
+            updated_by = EXCLUDED.updated_by,
+            version = mcp_config.version + 1
+    </insert>
+
+    <select id="trafficHourly" databaseId="mysql" resultMap="trafficBucketRow">
+        SELECT
+            DATE_FORMAT(created_at, '%Y-%m-%d %H:00:00') AS bucket_start,
+            COUNT(*) AS calls,
+            SUM(CASE WHEN result = 'FAIL' THEN 1 ELSE 0 END) AS failures,
+            CAST(COALESCE(ROUND(AVG(duration_ms)), 0) AS SIGNED) AS avg_duration_ms
+        FROM mcp_operation_log
+        WHERE tenant_id = #{tenantId}
+          AND source = 'MCP'
+          AND action = 'TOOLS_CALL'
+          AND created_at &gt;= #{from}
+          AND created_at &lt; #{to}
+        GROUP BY bucket_start
+        ORDER BY bucket_start
+    </select>
+
+    <select id="trafficHourly" databaseId="postgresql" resultMap="trafficBucketRow">
+        SELECT
+            to_char(date_trunc('hour', created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD HH24:00:00') AS bucket_start,
+            COUNT(*) AS calls,
+            SUM(CASE WHEN result = 'FAIL' THEN 1 ELSE 0 END) AS failures,
+            CAST(COALESCE(ROUND(AVG(duration_ms)), 0) AS BIGINT) AS avg_duration_ms
+        FROM mcp_operation_log
+        WHERE tenant_id = #{tenantId}
+          AND source = 'MCP'
+          AND action = 'TOOLS_CALL'
+          AND created_at &gt;= #{from}
+          AND created_at &lt; #{to}
+        GROUP BY bucket_start
+        ORDER BY bucket_start
+    </select>
+
+    <select id="trafficDaily" databaseId="mysql" resultMap="trafficBucketRow">
+        SELECT
+            DATE_FORMAT(created_at, '%Y-%m-%d 00:00:00') AS bucket_start,
+            COUNT(*) AS calls,
+            SUM(CASE WHEN result = 'FAIL' THEN 1 ELSE 0 END) AS failures,
+            CAST(COALESCE(ROUND(AVG(duration_ms)), 0) AS SIGNED) AS avg_duration_ms
+        FROM mcp_operation_log
+        WHERE tenant_id = #{tenantId}
+          AND source = 'MCP'
+          AND action = 'TOOLS_CALL'
+          AND created_at &gt;= #{from}
+          AND created_at &lt; #{to}
+        GROUP BY bucket_start
+        ORDER BY bucket_start
+    </select>
+
+    <select id="trafficDaily" databaseId="postgresql" resultMap="trafficBucketRow">
+        SELECT
+            to_char(date_trunc('day', created_at AT TIME ZONE 'UTC'), 'YYYY-MM-DD 00:00:00') AS bucket_start,
+            COUNT(*) AS calls,
+            SUM(CASE WHEN result = 'FAIL' THEN 1 ELSE 0 END) AS failures,
+            CAST(COALESCE(ROUND(AVG(duration_ms)), 0) AS BIGINT) AS avg_duration_ms
+        FROM mcp_operation_log
+        WHERE tenant_id = #{tenantId}
+          AND source = 'MCP'
+          AND action = 'TOOLS_CALL'
+          AND created_at &gt;= #{from}
+          AND created_at &lt; #{to}
+        GROUP BY bucket_start
+        ORDER BY bucket_start
+    </select>
+
+    <delete id="deleteExpiredImportSessions" databaseId="mysql">
+        DELETE FROM mcp_import_session
+        WHERE expires_at &lt; #{before}
+        ORDER BY expires_at
+        LIMIT #{limit}
+    </delete>
+
+    <delete id="deleteExpiredImportSessions" databaseId="postgresql">
+        DELETE FROM mcp_import_session
+        WHERE id IN (
+            SELECT id FROM mcp_import_session
+            WHERE expires_at &lt; #{before}
+            ORDER BY expires_at
+            LIMIT #{limit}
+        )
+    </delete>
+</mapper>
